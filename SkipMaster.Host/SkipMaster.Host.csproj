@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="..\SkipMaster.Domain\SkipMaster.Domain.csproj" />
     <ProjectReference Include="..\SkipMaster.Simulation\SkipMaster.Simulation.csproj" />
+    <ProjectReference Include="..\SkipMaster.Storage\SkipMaster.Storage.csproj" />
     <ProjectReference Include="..\SkipMaster.Strategies\SkipMaster.Strategies.csproj" />
   </ItemGroup>
 

@@ -6,4 +6,6 @@ namespace SkipMaster.Simulation;
 public sealed class SimulationOptions
 {
     public int DayDelayMilliseconds { get; set; } = 5000;
+
+    public string SessionMode { get; set; } = "New";
 }
