@@ -11,4 +11,9 @@ public sealed class DependOnSubjectRule(Subject subjectA) : IAskRule
     {
         return yesterday.WasAsked(SubjectA);
     }
+
+    public AskRuleDescription Describe()
+    {
+        return new AskRuleDescription(default, AskRuleKind.DependOnSubject, SubjectA);
+    }
 }

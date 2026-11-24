@@ -11,4 +11,9 @@ public sealed class RandomAskRule : IAskRule
     {
         return random.NextDouble() < AskProbability;
     }
+
+    public AskRuleDescription Describe()
+    {
+        return new AskRuleDescription(default, AskRuleKind.Random);
+    }
 }

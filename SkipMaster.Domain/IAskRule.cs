@@ -6,4 +6,6 @@ namespace SkipMaster.Domain;
 public interface IAskRule
 {
     bool ShouldAsk(YesterdayInfo yesterday, IRandomSource random);
+
+    AskRuleDescription Describe();
 }
