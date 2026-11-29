@@ -72,7 +72,7 @@ public class SessionSnapshotTests
     }
 
     [Fact]
-    public void FromSnapshot_AfterTwoDays_RestoredRunnerContinuesIdentically()
+    public void FromSnapshot_RestoredYesterday_DrivesDependOnRules()
     {
         // пять преподов спрашивают, если вчера спросили по English, а по English - RandomAskRule
         var rules = new Queue<IAskRule>(Enumerable.Repeat<IAskRule>(new DependOnSubjectRule(Subject.English), 5)
@@ -114,6 +114,40 @@ public class SessionSnapshotTests
 
         Assert.False(runner.Exploded);
         Assert.Equal(3, runner.TotalPleasure);
+    }
+
+    [Fact]
+    public void FromSnapshot_SameStrategyAndRandom_NextDayMatchesOriginal()
+    {
+        // одинаковые стратегия и очередь значений рандома ->
+        // восстановленный из снимка раннер дает тот же исход дня, что и исходный
+        var rules = new Queue<IAskRule>(Enumerable.Repeat<IAskRule>(new DependOnSubjectRule(Subject.English), 5)
+            .Append(new RandomAskRule()));
+        var ruleGenerator = new Mock<IAskRuleGenerator>();
+        ruleGenerator.Setup(g => g.Generate()).Returns(() => rules.Dequeue());
+
+        var random = FakeRandomSource.WithDoubles(0.4, 0.4, 0.4, 0.4);
+        var runner = new SemesterRunner(
+            new DayGenerator(random),
+            new TeacherProvider(ruleGenerator.Object),
+            Strategy(attendAll: true).Object,
+            new InMemoryStudentHistory());
+
+        runner.MakeStep();
+
+        SessionSnapshot snapshot = runner.CreateSnapshot();
+
+        SemesterRunner restored = SemesterRunner.FromSnapshot(
+            snapshot,
+            new DayGenerator(random),
+            Strategy(attendAll: true).Object,
+            new InMemoryStudentHistory());
+
+        DayOutcome originalNext = runner.MakeStep()!;
+        DayOutcome restoredNext = restored.MakeStep()!;
+
+        Assert.Equal(originalNext.Exploded, restoredNext.Exploded);
+        Assert.Equal(originalNext.Pleasure, restoredNext.Pleasure);
     }
 
     [Fact]

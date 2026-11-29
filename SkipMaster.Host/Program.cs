@@ -24,6 +24,7 @@ builder.ConfigureServices((context, services) =>
     string? connectionString = context.Configuration.GetConnectionString("SkipMaster")
         ?? throw new InvalidOperationException("Не задана строка подключения SkipMaster");
 
+    // singleton: один hosted service ведет последовательный цикл дней, scoped-потребителей контекста нет
     services.AddDbContext<SkipMasterDbContext>(
         (serviceProvider, options) => options.UseNpgsql(connectionString),
         ServiceLifetime.Singleton,

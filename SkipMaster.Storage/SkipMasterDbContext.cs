@@ -27,8 +27,11 @@ public sealed class SkipMasterDbContext(DbContextOptions<SkipMasterDbContext> op
                 .HasColumnType("text")
                 .HasConversion(
                     flags => JsonSerializer.Serialize(flags, JsonOptions),
-                    json => JsonSerializer.Deserialize<Dictionary<Subject, bool>>(json, JsonOptions)
-                        ?? new Dictionary<Subject, bool>());
+                    // пустая строка встречается в строках, добавленных до колонки "вчера": трактуем ее как "вчера никого не спрашивали"
+                    json => string.IsNullOrEmpty(json)
+                        ? new Dictionary<Subject, bool>()
+                        : JsonSerializer.Deserialize<Dictionary<Subject, bool>>(json, JsonOptions)
+                            ?? new Dictionary<Subject, bool>());
             entity.HasMany(e => e.TeacherRules)
                 .WithOne(r => r.Session)
                 .HasForeignKey(r => r.SessionId)
@@ -39,6 +42,7 @@ public sealed class SkipMasterDbContext(DbContextOptions<SkipMasterDbContext> op
         {
             entity.ToTable("teacher_rules");
             entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.SessionId, e.Subject }).IsUnique();
         });
     }
 }

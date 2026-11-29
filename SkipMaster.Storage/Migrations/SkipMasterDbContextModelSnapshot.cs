@@ -75,7 +75,8 @@ namespace SkipMaster.Storage.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SessionId");
+                    b.HasIndex("SessionId", "Subject")
+                        .IsUnique();
 
                     b.ToTable("teacher_rules", (string)null);
                 });
