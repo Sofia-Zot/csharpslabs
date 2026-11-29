@@ -26,4 +26,9 @@ public sealed class XorSubjectsRule : IAskRule
     {
         return yesterday.WasAsked(SubjectA) ^ yesterday.WasAsked(SubjectB);
     }
+
+    public AskRuleDescription Describe()
+    {
+        return new AskRuleDescription(default, AskRuleKind.XorSubjects, SubjectA, SubjectB);
+    }
 }

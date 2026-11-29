@@ -4,7 +4,7 @@ using SkipMaster.Domain;
 namespace SkipMaster.Simulation;
 
 /// <summary>
-/// Пока в памяти (в лабе 4 переедет в базу).
+/// История наблюдений студента - в памяти, в снимок сессии не входит.
 /// </summary>
 public sealed class InMemoryStudentHistory : IStudentHistory
 {

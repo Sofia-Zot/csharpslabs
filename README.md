@@ -1,4 +1,4 @@
-# Мастер прогулов — Лабораторная 3
+# Мастер прогулов — Лабораторная 4
 
 Консольное приложение по задаче «Мастер прогулов 80-го уровня» из курса «C# и платформа .NET».
 Условие: https://sites.google.com/view/fitnsudotnet
@@ -29,18 +29,24 @@
 Запуск и жизненный цикл:
 
 - `SkipMaster.Host/Program.cs` — точка входа: Generic Host, регистрация сервисов через di;
-- `SkipMaster.Host/SemesterHostedService.cs` — фоновый цикл: день -> лог -> пауза,
+- `SkipMaster.Host/SessionBootstrapper.cs` — режимы запуска: новый семестр или продолжение
+  незавершенной сессии из базы с того дня, на котором остановились;
+- `SkipMaster.Host/SemesterHostedService.cs` — фоновый цикл: день -> сохранение в базу -> лог -> пауза,
   остановка по Ctrl+C и при вылете;
 - `SkipMaster.Simulation/SimulationOptions.cs` + `SkipMaster.Host/appsettings.json` —
-  настройки (длительность дня).
+  настройки (длительность дня, режим запуска);
+- `docker-compose.yml` + `SkipMaster.Storage/` — PostgreSQL и слой сохранения:
+  DbContext, сущности, миграции, EfSemesterStore за интерфейсом ISemesterStore.
 
-Логика задачи (без изменений, кроме шагового режима раннера):
+Логика задачи (дополнена снимком состояния для сохранения):
 
 - `SkipMaster.Domain/Rules/` — три правила опроса (RandomAskRule, DependOnSubjectRule, XorSubjectsRule);
 - `SkipMaster.Simulation/RuleGenerator.cs` — генерация правил преподавателей на семестр;
-- `SkipMaster.Simulation/TeacherProvider.cs` — шесть преподавателей со сгенерированными правилами;
+- `SkipMaster.Simulation/TeacherProvider.cs` — шесть преподавателей со сгенерированными правилами,
+  сборка обратно из снимка при продолжении сессии;
 - `SkipMaster.Simulation/DayGenerator.cs` — один учебный день (решения, опросы, начисление баллов, вылет);
-- `SkipMaster.Simulation/SemesterRunner.cs` — прогон семестра по шагам, обнуление при вылете;
+- `SkipMaster.Simulation/SemesterRunner.cs` — прогон семестра по шагам, обнуление при вылете,
+  выгрузка снимка состояния;
 - `SkipMaster.Simulation/DefaultRandomSource.cs` — весь рандом приложения в одном месте;
 - `SkipMaster.Strategies/LastOutcomeStrategy.cs` — стратегия «прогул, если в последний раз не спрашивали».
 - `SkipMaster.Tests/` — модульные тесты (xUnit + Moq); `FakeRandomSource.cs` подменяет рандом
@@ -48,10 +54,23 @@
 
 ## Что изменено относительно предыдущей лабы
 
-- Программа переведена на Generic Host - сервисы регистрируются через di, а не собираются вручную в Program.cs.
-- Дни пошли в фоновом сервисе (SemesterHostedService): один день раз в 5 секунд, после каждого дня - общее и среднее удовольствие. Выход - по Ctrl+C или при вылете студента.
-- SemesterRunner стал шаговым (MakeStep) - в первой лабе он прогонял весь семестр за один вызов, теперь приложение живет постоянно.
-- Задержка дня переехала из кода в appsettings.json.
-- Появился проект тестов SkipMaster.Tests: детерминированный FakeRandomSource и 39 тестов правил опроса, генератора правил, эмулятора дня и семестра, истории наблюдений и стратегии.
-- Правки по замечаниям после лаб 1-2: xml-комментарии у классов, primary constructors, «вчера» - массив флагов по предметам вместо шести отдельных полей.
-- AlwaysAttendStrategy заменена на LastOutcomeStrategy - решение по каждому предмету на основе истории наблюдений, вылет стал возможен.
+- Каждый день симуляции сохраняется в PostgreSQL (EF Core, code-first, миграции): прогресс студента
+  и параметры правил всех преподавателей сессии; база поднимается через docker-compose.yml.
+- Появился снимок состояния сессии (SessionSnapshot): эмулятор умеет выгружать состояние и
+  продолжать из него; хранилище спрятано за интерфейс ISemesterStore, реализация - EfSemesterStore.
+- Два режима запуска - новый семестр и продолжение незавершенной сессии; после вылета сессия
+  считается завершенной, при остановке по Ctrl+C остается незавершенной и продолжаемой.
+- Интеграционные тесты (SkipMaster.Storage.IntegrationTests) на Testcontainers проверяют,
+  что прогресс студента (день, удовольствие, признак вылета) и правила преподавателей
+  восстанавливаются из базы идентично сохраненному. История наблюдений студента в снимок
+  не входит: после продолжения сессии стратегия работает с чистой историей -
+  это осознанное ограничение модели.
+
+## Как запускать
+
+Нужны Docker и .NET 10 SDK.
+
+1. `docker compose up -d` - поднимает PostgreSQL (порт 5433, пароль по умолчанию skipmaster);
+2. `dotnet run --project SkipMaster.Host` - новый семестр (миграции применяются автоматически);
+3. режим продолжения незавершенной сессии: `dotnet run --project SkipMaster.Host -- --SimulationOptions:SessionMode Continue`
+   (либо `"SessionMode": "Continue"` в `SkipMaster.Host/appsettings.json`).

@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: skipmaster-postgres
+    environment:
+      POSTGRES_DB: skipmaster
+      POSTGRES_USER: skipmaster
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skipmaster}
+    ports:
+      - "5433:5432"
+    volumes:
+      - skipmaster-pgdata:/var/lib/postgresql/data
+
+volumes:
+  skipmaster-pgdata:

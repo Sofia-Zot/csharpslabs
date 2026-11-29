@@ -30,6 +30,18 @@ public readonly struct YesterdayInfo
         return new YesterdayInfo(new bool[Enum.GetValues<Subject>().Length]);
     }
 
+    public static YesterdayInfo FromAsked(IReadOnlyDictionary<Subject, bool> asked)
+    {
+        var flags = new bool[Enum.GetValues<Subject>().Length];
+
+        foreach ((Subject subject, bool wasAsked) in asked)
+        {
+            flags[(int)subject] = wasAsked;
+        }
+
+        return new YesterdayInfo(flags);
+    }
+
     public bool WasAsked(Subject subject)
     {
         return _asked[(int)subject];

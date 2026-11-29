@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using SkipMaster.Domain;
 
 namespace SkipMaster.Simulation;
@@ -61,5 +63,40 @@ public sealed class SemesterRunner : ISemesterRunner
 
         CurrentDay++;
         return outcome;
+    }
+
+    public SessionSnapshot CreateSnapshot()
+    {
+        return new SessionSnapshot
+        {
+            CurrentDay = CurrentDay,
+            TotalPleasure = TotalPleasure,
+            Exploded = Exploded,
+            YesterdayAsked = Enum.GetValues<Subject>()
+                .ToDictionary(subject => subject, subject => _yesterday.WasAsked(subject)),
+            Rules = _teachers.Select(teacher => teacher.DescribeRule()).ToArray(),
+        };
+    }
+
+    public static SemesterRunner FromSnapshot(
+        SessionSnapshot snapshot,
+        IDayGenerator dayGenerator,
+        ISkipStrategy strategy,
+        IStudentHistory history)
+    {
+        var runner = new SemesterRunner(
+            dayGenerator,
+            TeacherProvider.FromRules(snapshot.Rules),
+            strategy,
+            history);
+
+        runner.CurrentDay = snapshot.CurrentDay;
+        runner.TotalPleasure = snapshot.TotalPleasure;
+        runner.Exploded = snapshot.Exploded;
+        runner._daysCompleted = Math.Max(0, snapshot.CurrentDay - 1);
+        runner._yesterday = snapshot.YesterdayAsked.Count > 0
+            ? YesterdayInfo.FromAsked(snapshot.YesterdayAsked)
+            : YesterdayInfo.AllNotAsked();
+        return runner;
     }
 }
