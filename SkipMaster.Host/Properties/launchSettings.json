@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "SkipMaster.Host": {
+      "commandName": "Project"
+    },
+    "SkipMaster.Host (Continue)": {
+      "commandName": "Project",
+      "commandLineArgs": "--SimulationOptions:SessionMode Continue"
+    }
+  }
+}
