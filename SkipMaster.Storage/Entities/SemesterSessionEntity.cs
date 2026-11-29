@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SkipMaster.Domain;
 
 namespace SkipMaster.Storage.Entities;
 
@@ -16,6 +17,9 @@ public sealed class SemesterSessionEntity
     public bool Exploded { get; set; }
 
     public bool IsFinished { get; set; }
+
+    // кто спрашивал вчера - json-строка, ключи - предметы
+    public Dictionary<Subject, bool> YesterdayAsked { get; set; } = new();
 
     public List<TeacherRuleEntity> TeacherRules { get; } = new();
 }

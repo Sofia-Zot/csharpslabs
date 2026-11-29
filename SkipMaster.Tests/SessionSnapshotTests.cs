@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Moq;
@@ -23,6 +24,7 @@ public class SessionSnapshotTests
         Assert.Equal(3, snapshot.CurrentDay);
         Assert.Equal(runner.TotalPleasure, snapshot.TotalPleasure);
         Assert.False(snapshot.Exploded);
+        Assert.All(Enum.GetValues<Subject>(), subject => Assert.False(snapshot.YesterdayAsked[subject]));
         Assert.Equal(SimulationDefaults.SubjectsPerDay, snapshot.Rules.Count);
         Assert.Equal(Subject.Physics, snapshot.Rules[(int)Subject.Physics].Subject);
         Assert.All(snapshot.Rules, rule =>
@@ -72,28 +74,46 @@ public class SessionSnapshotTests
     [Fact]
     public void FromSnapshot_AfterTwoDays_RestoredRunnerContinuesIdentically()
     {
-        var runner = CreateRunner(new DependOnSubjectRule(Subject.English), attendAll: true);
+        // пять преподов спрашивают, если вчера спросили по English, а по English - RandomAskRule
+        var rules = new Queue<IAskRule>(Enumerable.Repeat<IAskRule>(new DependOnSubjectRule(Subject.English), 5)
+            .Append(new RandomAskRule()));
+        var ruleGenerator = new Mock<IAskRuleGenerator>();
+        ruleGenerator.Setup(g => g.Generate()).Returns(() => rules.Dequeue());
+
+        var runner = new SemesterRunner(
+            new DayGenerator(FakeRandomSource.WithDoubles(0.1, 0.1, 0.9)),
+            new TeacherProvider(ruleGenerator.Object),
+            Strategy(attendAll: true).Object,
+            new InMemoryStudentHistory());
+
         runner.MakeStep();
         runner.MakeStep();
 
         SessionSnapshot snapshot = runner.CreateSnapshot();
 
+        // за два дня опросили всех: оба раза RandomAskRule по English дал "спросить"
+        Assert.All(Enum.GetValues<Subject>(), subject => Assert.True(snapshot.YesterdayAsked[subject]));
+        Assert.Equal(2, snapshot.TotalPleasure);
+
+        // продолжение прогуливает - правила зависят от вчера, так что спросят и поймают вылет
         SemesterRunner restored = SemesterRunner.FromSnapshot(
             snapshot,
-            new DayGenerator(FakeRandomSource.WithInts()),
-            Strategy(attendAll: true).Object,
+            new DayGenerator(FakeRandomSource.WithDoubles(0.9)),
+            Strategy(attendAll: false).Object,
             new InMemoryStudentHistory());
 
         Assert.Equal(runner.CurrentDay, restored.CurrentDay);
         Assert.Equal(runner.TotalPleasure, restored.TotalPleasure);
-        Assert.False(restored.Exploded);
+
+        DayOutcome? outcome = restored.MakeStep();
+
+        Assert.NotNull(outcome);
+        Assert.True(outcome.Exploded);
 
         runner.MakeStep();
-        restored.MakeStep();
 
-        Assert.Equal(runner.TotalPleasure, restored.TotalPleasure);
-        Assert.Equal(runner.CurrentDay, restored.CurrentDay);
-        Assert.Equal(snapshot.Rules, restored.CreateSnapshot().Rules);
+        Assert.False(runner.Exploded);
+        Assert.Equal(3, runner.TotalPleasure);
     }
 
     [Fact]

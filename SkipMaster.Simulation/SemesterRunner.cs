@@ -72,6 +72,8 @@ public sealed class SemesterRunner : ISemesterRunner
             CurrentDay = CurrentDay,
             TotalPleasure = TotalPleasure,
             Exploded = Exploded,
+            YesterdayAsked = Enum.GetValues<Subject>()
+                .ToDictionary(subject => subject, subject => _yesterday.WasAsked(subject)),
             Rules = _teachers.Select(teacher => teacher.DescribeRule()).ToArray(),
         };
     }
@@ -92,6 +94,9 @@ public sealed class SemesterRunner : ISemesterRunner
         runner.TotalPleasure = snapshot.TotalPleasure;
         runner.Exploded = snapshot.Exploded;
         runner._daysCompleted = Math.Max(0, snapshot.CurrentDay - 1);
+        runner._yesterday = snapshot.YesterdayAsked.Count > 0
+            ? YesterdayInfo.FromAsked(snapshot.YesterdayAsked)
+            : YesterdayInfo.AllNotAsked();
         return runner;
     }
 }

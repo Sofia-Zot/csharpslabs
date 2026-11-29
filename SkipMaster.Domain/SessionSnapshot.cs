@@ -14,5 +14,8 @@ public sealed class SessionSnapshot
 
     public bool Exploded { get; init; }
 
+    // кто спрашивал вчера - по предмету, порядок в коллекции не важен
+    public IReadOnlyDictionary<Subject, bool> YesterdayAsked { get; init; } = new Dictionary<Subject, bool>();
+
     public IReadOnlyList<AskRuleDescription> Rules { get; init; } = Array.Empty<AskRuleDescription>();
 }

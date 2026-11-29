@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using SkipMaster.Domain;
@@ -53,6 +54,7 @@ public sealed class EfSemesterStoreTests : IAsyncLifetime
         Assert.Equal(snapshot.CurrentDay, loaded.CurrentDay);
         Assert.Equal(snapshot.TotalPleasure, loaded.TotalPleasure);
         Assert.Equal(snapshot.Exploded, loaded.Exploded);
+        Assert.Equal(snapshot.YesterdayAsked, loaded.YesterdayAsked);
         Assert.Equal(snapshot.Rules, loaded.Rules);
     }
 
@@ -90,6 +92,7 @@ public sealed class EfSemesterStoreTests : IAsyncLifetime
             CurrentDay = snapshot.CurrentDay,
             TotalPleasure = 0,
             Exploded = true,
+            YesterdayAsked = snapshot.YesterdayAsked,
             Rules = snapshot.Rules,
         });
 
@@ -111,6 +114,15 @@ public sealed class EfSemesterStoreTests : IAsyncLifetime
             CurrentDay = day,
             TotalPleasure = pleasure,
             Exploded = false,
+            YesterdayAsked = new Dictionary<Subject, bool>
+            {
+                [Subject.Calculus] = true,
+                [Subject.LinearAlgebra] = false,
+                [Subject.DiscreteMath] = true,
+                [Subject.Programming] = false,
+                [Subject.Physics] = true,
+                [Subject.English] = false,
+            },
             Rules = new AskRuleDescription[]
             {
                 new(Subject.Calculus, AskRuleKind.Random),

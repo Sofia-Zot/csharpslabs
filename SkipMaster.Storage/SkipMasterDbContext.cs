@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using SkipMaster.Domain;
 using SkipMaster.Storage.Entities;
 
 namespace SkipMaster.Storage;
@@ -8,6 +11,8 @@ namespace SkipMaster.Storage;
 /// </summary>
 public sealed class SkipMasterDbContext(DbContextOptions<SkipMasterDbContext> options) : DbContext(options)
 {
+    private static readonly JsonSerializerOptions JsonOptions = new();
+
     public DbSet<SemesterSessionEntity> SemesterSessions => Set<SemesterSessionEntity>();
 
     public DbSet<TeacherRuleEntity> TeacherRules => Set<TeacherRuleEntity>();
@@ -18,6 +23,12 @@ public sealed class SkipMasterDbContext(DbContextOptions<SkipMasterDbContext> op
         {
             entity.ToTable("semester_sessions");
             entity.HasKey(e => e.Id);
+            entity.Property(e => e.YesterdayAsked)
+                .HasColumnType("text")
+                .HasConversion(
+                    flags => JsonSerializer.Serialize(flags, JsonOptions),
+                    json => JsonSerializer.Deserialize<Dictionary<Subject, bool>>(json, JsonOptions)
+                        ?? new Dictionary<Subject, bool>());
             entity.HasMany(e => e.TeacherRules)
                 .WithOne(r => r.Session)
                 .HasForeignKey(r => r.SessionId)

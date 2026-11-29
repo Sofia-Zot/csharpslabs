@@ -41,6 +41,10 @@ namespace SkipMaster.Storage.Migrations
                     b.Property<int>("TotalPleasure")
                         .HasColumnType("integer");
 
+                    b.Property<string>("YesterdayAsked")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.ToTable("semester_sessions", (string)null);

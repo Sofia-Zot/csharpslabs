@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +33,7 @@ public sealed class EfSemesterStore(SkipMasterDbContext context) : ISemesterStor
         session.TotalPleasure = snapshot.TotalPleasure;
         session.Exploded = snapshot.Exploded;
         session.IsFinished = snapshot.Exploded;
+        session.YesterdayAsked = new Dictionary<Subject, bool>(snapshot.YesterdayAsked);
 
         await context.SaveChangesAsync();
         _activeSessionId = session.Id;
@@ -78,6 +80,7 @@ public sealed class EfSemesterStore(SkipMasterDbContext context) : ISemesterStor
             CurrentDay = session.CurrentDay,
             TotalPleasure = session.TotalPleasure,
             Exploded = session.Exploded,
+            YesterdayAsked = new Dictionary<Subject, bool>(session.YesterdayAsked),
             Rules = session.TeacherRules
                 .OrderBy(rule => (int)rule.Subject)
                 .Select(rule => new AskRuleDescription(
