@@ -148,6 +148,7 @@ public class SessionSnapshotTests
 
         Assert.Equal(originalNext.Exploded, restoredNext.Exploded);
         Assert.Equal(originalNext.Pleasure, restoredNext.Pleasure);
+        Assert.Equal(originalNext.Subjects, restoredNext.Subjects);
     }
 
     [Fact]
