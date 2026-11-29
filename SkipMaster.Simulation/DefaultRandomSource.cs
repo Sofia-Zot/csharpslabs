@@ -8,7 +8,12 @@ namespace SkipMaster.Simulation;
 /// </summary>
 public sealed class DefaultRandomSource : IRandomSource
 {
-    private readonly Random _random = new();
+    private readonly Random _random;
+
+    public DefaultRandomSource(int? seed = null)
+    {
+        _random = seed.HasValue ? new Random(seed.Value) : new Random();
+    }
 
     public double NextDouble()
     {

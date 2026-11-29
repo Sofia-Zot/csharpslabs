@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace SkipMaster.Domain.Rules;
 
 /// <summary>
@@ -6,6 +8,8 @@ namespace SkipMaster.Domain.Rules;
 public sealed class DependOnSubjectRule(Subject subjectA) : IAskRule
 {
     public Subject SubjectA { get; } = subjectA;
+
+    public IReadOnlyList<Subject> WatchedSubjects => new[] { SubjectA };
 
     public bool ShouldAsk(YesterdayInfo yesterday, IRandomSource random)
     {

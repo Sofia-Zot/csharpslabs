@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace SkipMaster.Domain.Rules;
 
 /// <summary>
@@ -6,6 +9,8 @@ namespace SkipMaster.Domain.Rules;
 public sealed class RandomAskRule : IAskRule
 {
     private const double AskProbability = 0.5;
+
+    public IReadOnlyList<Subject> WatchedSubjects => Array.Empty<Subject>();
 
     public bool ShouldAsk(YesterdayInfo yesterday, IRandomSource random)
     {
