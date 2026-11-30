@@ -45,7 +45,9 @@ builder.Services.AddSingleton(services =>
     new Teacher(subject, services.GetRequiredService<IAskRule>()));
 builder.Services.AddSingleton<TeacherAskHandler>();
 
-builder.Services.AddHttpClient<HistoryHttpClient>(client => client.BaseAddress = new Uri(historyUrl));
+// сервисы живут на localhost - системный прокси не нужен
+builder.Services.AddHttpClient<HistoryHttpClient>(client => client.BaseAddress = new Uri(historyUrl))
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseProxy = false });
 builder.Services.AddTransient<IHistoryReader>(services => services.GetRequiredService<HistoryHttpClient>());
 builder.Services.AddTransient<IHistoryWriter>(services => services.GetRequiredService<HistoryHttpClient>());
 

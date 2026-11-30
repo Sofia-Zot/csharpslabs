@@ -56,6 +56,46 @@ public sealed class EfSemesterStore(SkipMasterDbContext context) : ISemesterStor
         return ToSnapshot(session);
     }
 
+    public async Task SaveProgressAsync(int currentDay, int totalPleasure, bool exploded)
+    {
+        SemesterSessionEntity? session = null;
+        if (_activeSessionId.HasValue)
+        {
+            session = await context.SemesterSessions
+                .FirstOrDefaultAsync(s => s.Id == _activeSessionId.Value);
+        }
+
+        if (session == null)
+        {
+            session = new SemesterSessionEntity();
+            context.SemesterSessions.Add(session);
+        }
+
+        session.CurrentDay = currentDay;
+        session.TotalPleasure = totalPleasure;
+        session.Exploded = exploded;
+        session.IsFinished = exploded;
+
+        await context.SaveChangesAsync();
+        _activeSessionId = session.Id;
+    }
+
+    public async Task<SessionProgress?> LoadUnfinishedProgressAsync()
+    {
+        SemesterSessionEntity? session = await context.SemesterSessions
+            .Where(s => !s.IsFinished)
+            .OrderByDescending(s => s.Id)
+            .FirstOrDefaultAsync();
+
+        if (session == null)
+        {
+            return null;
+        }
+
+        _activeSessionId = session.Id;
+        return new SessionProgress(session.CurrentDay, session.TotalPleasure);
+    }
+
     private static SemesterSessionEntity NewSession(SessionSnapshot snapshot)
     {
         var session = new SemesterSessionEntity();
