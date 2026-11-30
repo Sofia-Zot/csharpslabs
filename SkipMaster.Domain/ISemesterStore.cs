@@ -10,8 +10,4 @@ public interface ISemesterStore
     Task SaveAsync(SessionSnapshot snapshot);
 
     Task<SessionSnapshot?> LoadUnfinishedAsync();
-
-    Task SaveProgressAsync(int currentDay, int totalPleasure, bool exploded);
-
-    Task<SessionProgress?> LoadUnfinishedProgressAsync();
 }

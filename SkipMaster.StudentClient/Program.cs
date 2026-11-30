@@ -1,12 +1,10 @@
 using System;
 using System.Net.Http;
-using System.Net.Sockets;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Npgsql;
 using SkipMaster.Domain;
 using SkipMaster.StudentClient;
 using SkipMaster.StudentClient.DayRunning;
@@ -37,7 +35,13 @@ builder.ConfigureServices((context, services) =>
         (serviceProvider, options) => options.UseNpgsql(connectionString),
         ServiceLifetime.Singleton,
         ServiceLifetime.Singleton);
-    services.AddSingleton<ISemesterStore, EfSemesterStore>();
+    services.AddSingleton<IStudentRunStore, EfStudentRunStore>();
+
+    services.AddHttpClient("history", client =>
+        client.BaseAddress = new Uri(context.Configuration.GetSection("StudentOptions:HistoryServiceUrl").Value
+            ?? "http://localhost:5100"))
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseProxy = false });
+    services.AddSingleton<IHistoryClient, HistoryHttpClient>();
 
     foreach (IConfigurationSection teacher in context.Configuration.GetSection("StudentOptions:Teachers").GetChildren())
     {
@@ -47,7 +51,7 @@ builder.ConfigureServices((context, services) =>
     }
 
     services.AddSingleton<IStudentHistory, ClientStudentHistory>();
-    services.AddSingleton<ISkipStrategy, LastOutcomeStrategy>();
+    services.AddSingleton<ISkipStrategy, AlwaysAttend>();
     services.AddSingleton<ITeacherClient, TeacherHttpClient>();
     services.AddSingleton<StudentDayRunner>();
     services.AddSingleton<ServiceOrchestrator>();
@@ -58,17 +62,8 @@ builder.ConfigureServices((context, services) =>
 
 IHost host = builder.Build();
 
-// меню до старта хоста; база недоступна - понятное сообщение и штатный выход
+// меню до старта хоста - без обращения к базе; недоступная база - понятное сообщение из hosted service
 var startupState = host.Services.GetRequiredService<SessionStartupState>();
-try
-{
-    startupState.ContinueSession = await SessionModePrompt.AskAsync(host.Services);
-}
-catch (Exception exception) when (exception is NpgsqlException or SocketException or TimeoutException or InvalidOperationException)
-{
-    Console.WriteLine("Не удалось подключиться к базе данных - поднимите PostgreSQL (docker compose up -d) и попробуйте снова.");
-    Console.WriteLine($"Детали: {exception.Message}");
-    return;
-}
+startupState.ContinueSession = SessionModePrompt.Ask();
 
 host.Run();

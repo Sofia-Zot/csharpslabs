@@ -50,6 +50,59 @@ namespace SkipMaster.Storage.Migrations
                     b.ToTable("semester_sessions", (string)null);
                 });
 
+            modelBuilder.Entity("SkipMaster.Storage.Entities.StudentRunEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CurrentDay")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Exploded")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsFinished")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("TotalPleasure")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("student_runs", (string)null);
+                });
+
+            modelBuilder.Entity("SkipMaster.Storage.Entities.StudentRunOutcomeEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Asked")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Day")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RunId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Subject")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RunId", "Day", "Subject")
+                        .IsUnique();
+
+                    b.ToTable("student_run_outcomes", (string)null);
+                });
+
             modelBuilder.Entity("SkipMaster.Storage.Entities.TeacherRuleEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -81,6 +134,17 @@ namespace SkipMaster.Storage.Migrations
                     b.ToTable("teacher_rules", (string)null);
                 });
 
+            modelBuilder.Entity("SkipMaster.Storage.Entities.StudentRunOutcomeEntity", b =>
+                {
+                    b.HasOne("SkipMaster.Storage.Entities.StudentRunEntity", "Run")
+                        .WithMany("Outcomes")
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Run");
+                });
+
             modelBuilder.Entity("SkipMaster.Storage.Entities.TeacherRuleEntity", b =>
                 {
                     b.HasOne("SkipMaster.Storage.Entities.SemesterSessionEntity", "Session")
@@ -95,6 +159,11 @@ namespace SkipMaster.Storage.Migrations
             modelBuilder.Entity("SkipMaster.Storage.Entities.SemesterSessionEntity", b =>
                 {
                     b.Navigation("TeacherRules");
+                });
+
+            modelBuilder.Entity("SkipMaster.Storage.Entities.StudentRunEntity", b =>
+                {
+                    b.Navigation("Outcomes");
                 });
 #pragma warning restore 612, 618
         }

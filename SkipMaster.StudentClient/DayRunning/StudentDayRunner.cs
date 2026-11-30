@@ -1,18 +1,22 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkipMaster.Domain;
+using SkipMaster.StudentClient.History;
 using SkipMaster.StudentClient.Teachers;
 
 namespace SkipMaster.StudentClient.DayRunning;
 
 /// <summary>
 /// Один учебный день по шагам - план стратегии, опросы преподавателей по http, удовольствие, вылет.
+/// Исходы посещённых пар пишутся в Сервис Истории - преподаватели с правилами 2/3 видят корректное «вчера».
 /// </summary>
 public sealed class StudentDayRunner(
     ITeacherClient teachers,
     ISkipStrategy strategy,
-    IStudentHistory history)
+    IStudentHistory history,
+    IHistoryClient historyClient)
 {
     private const int PleasurePerSkip = 1;
 
@@ -35,11 +39,11 @@ public sealed class StudentDayRunner(
         _daysCompleted = Math.Max(0, progress.CurrentDay - 1);
     }
 
-    public async Task MakeStepAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<RunOutcome>> MakeStepAsync(CancellationToken cancellationToken)
     {
         if (Exploded)
         {
-            return;
+            return Array.Empty<RunOutcome>();
         }
 
         Subject[] subjects = Enum.GetValues<Subject>();
@@ -53,6 +57,7 @@ public sealed class StudentDayRunner(
 
         int pleasure = 0;
         bool exploded = false;
+        var outcomes = new List<RunOutcome>(subjects.Length);
 
         for (int i = 0; i < subjects.Length; i++)
         {
@@ -69,6 +74,13 @@ public sealed class StudentDayRunner(
                     // прогулял и спросили -> вылет
                     exploded = true;
                 }
+            }
+            else
+            {
+                // исход известен только на посещённых парах - его видят преподаватели с правилами 2/3 на следующий день
+                var outcome = new RunOutcome(CurrentDay, subject, asked);
+                outcomes.Add(outcome);
+                await historyClient.RecordAsync(outcome, cancellationToken);
             }
 
             history.Record(CurrentDay, subject, attended, asked);
@@ -90,5 +102,6 @@ public sealed class StudentDayRunner(
         }
 
         CurrentDay++;
+        return outcomes;
     }
 }
