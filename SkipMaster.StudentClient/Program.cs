@@ -36,6 +36,7 @@ builder.ConfigureServices((context, services) =>
         ServiceLifetime.Singleton,
         ServiceLifetime.Singleton);
     services.AddSingleton<IStudentRunStore, EfStudentRunStore>();
+    services.AddSingleton<ISchemaMigrator, EfSchemaMigrator>();
 
     services.AddHttpClient("history", client =>
         client.BaseAddress = new Uri(context.Configuration.GetSection("StudentOptions:HistoryServiceUrl").Value

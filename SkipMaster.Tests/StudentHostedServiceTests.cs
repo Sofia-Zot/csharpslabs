@@ -88,20 +88,45 @@ public class StudentHostedServiceTests
         store.Verify(
             s => s.SaveDayAsync(5, 2, It.IsAny<int>(), false, It.IsAny<IReadOnlyList<RunOutcome>>()),
             Times.Once);
-        // сидирования нет: записи в Историю только за текущий день (по одной на посещённую пару)
-        history.Verify(
-            h => h.RecordAsync(It.Is<RunOutcome>(o => o.Day == 1), It.IsAny<CancellationToken>()),
-            Times.Exactly(6));
+        // студент в Сервис Истории не пишет (писатель - преподаватель), сидирования при New нет
+        history.Verify(h => h.RecordAsync(It.IsAny<RunOutcome>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RunAsync_Always_MigratesSchemaBeforeTouchingRunStore()
+    {
+        var calls = new List<string>();
+        using var cts = new CancellationTokenSource();
+        var store = new Mock<IStudentRunStore>();
+        store.Setup(s => s.CreateRunAsync())
+            .Callback(() => calls.Add("create"))
+            .ReturnsAsync(5);
+        store.Setup(s => s.SaveDayAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<IReadOnlyList<RunOutcome>>()))
+            .Callback(() => cts.Cancel())
+            .Returns(Task.CompletedTask);
+        var migrator = new Mock<ISchemaMigrator>();
+        migrator.Setup(m => m.MigrateAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("migrate"))
+            .Returns(Task.CompletedTask);
+        TestableHostedService service = CreateService(
+            HealthyTeachers().Object,
+            store.Object,
+            Mock.Of<IHostApplicationLifetime>(),
+            migrator: migrator);
+
+        await service.RunAsync(cts.Token);
+
+        migrator.Verify(m => m.MigrateAsync(It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Equal(new[] { "migrate", "create" }, calls);
     }
 
     [Fact]
     public async Task RunAsync_ContinueMode_RestoresProgressAndSeedsHistory()
     {
-        var lastDayOutcomes = new[]
-        {
-            new RunOutcome(4, Subject.Calculus, true),
-            new RunOutcome(4, Subject.Physics, false),
-        };
+        // как из student_run_outcomes: все шесть предметов последнего прожитого дня
+        var lastDayOutcomes = Enum.GetValues<Subject>()
+            .Select((subject, index) => new RunOutcome(4, subject, Asked: index % 2 == 0))
+            .ToArray();
         var teachers = HealthyTeachers();
         using var cts = new CancellationTokenSource();
         var store = new Mock<IStudentRunStore>();
@@ -122,7 +147,7 @@ public class StudentHostedServiceTests
 
         history.Verify(
             h => h.RecordAsync(It.Is<RunOutcome>(o => o.Day == 4), It.IsAny<CancellationToken>()),
-            Times.Exactly(2));
+            Times.Exactly(6));
         store.Verify(s => s.CreateRunAsync(), Times.Never);
         store.Verify(
             s => s.SaveDayAsync(7, 6, It.IsAny<int>(), false, It.IsAny<IReadOnlyList<RunOutcome>>()),
@@ -142,12 +167,13 @@ public class StudentHostedServiceTests
             IOptions<StudentOptions> options,
             ServiceOrchestrator orchestrator,
             ServiceReadinessWaiter readiness,
+            ISchemaMigrator schemaMigrator,
             IStudentRunStore store,
             IHistoryClient history,
             StudentDayRunner runner,
             IHostApplicationLifetime lifetime,
             ILogger<StudentHostedService> logger)
-            : base(startup, options, orchestrator, readiness, store, history, runner, lifetime, logger)
+            : base(startup, options, orchestrator, readiness, schemaMigrator, store, history, runner, lifetime, logger)
         {
         }
 
@@ -173,6 +199,7 @@ public class StudentHostedServiceTests
         IHostApplicationLifetime lifetime,
         Mock<ILogger<StudentHostedService>>? logger = null,
         Mock<IHistoryClient>? history = null,
+        Mock<ISchemaMigrator>? migrator = null,
         bool continueSession = false)
     {
         var options = Options.Create(new StudentOptions
@@ -186,11 +213,7 @@ public class StudentHostedServiceTests
         strategy.Setup(s => s.DecideDay(It.IsAny<int>(), It.IsAny<IReadOnlyStudentHistory>()))
             .Returns(plan);
 
-        var runner = new StudentDayRunner(
-            teachers,
-            strategy.Object,
-            new ClientStudentHistory(),
-            history?.Object ?? Mock.Of<IHistoryClient>());
+        var runner = new StudentDayRunner(teachers, strategy.Object, new ClientStudentHistory());
         var orchestrator = new ServiceOrchestrator(options, Mock.Of<ILogger<ServiceOrchestrator>>());
         var readiness = new ServiceReadinessWaiter(
             teachers,
@@ -203,6 +226,7 @@ public class StudentHostedServiceTests
             options,
             orchestrator,
             readiness,
+            migrator?.Object ?? Mock.Of<ISchemaMigrator>(),
             store,
             history?.Object ?? Mock.Of<IHistoryClient>(),
             runner,

@@ -26,6 +26,7 @@ public class StudentHostedService : BackgroundService
     private readonly StudentOptions _options;
     private readonly ServiceOrchestrator _orchestrator;
     private readonly ServiceReadinessWaiter _readiness;
+    private readonly ISchemaMigrator _schemaMigrator;
     private readonly IStudentRunStore _store;
     private readonly IHistoryClient _history;
     private readonly StudentDayRunner _runner;
@@ -39,6 +40,7 @@ public class StudentHostedService : BackgroundService
         IOptions<StudentOptions> options,
         ServiceOrchestrator orchestrator,
         ServiceReadinessWaiter readiness,
+        ISchemaMigrator schemaMigrator,
         IStudentRunStore store,
         IHistoryClient history,
         StudentDayRunner runner,
@@ -49,6 +51,7 @@ public class StudentHostedService : BackgroundService
         _options = options.Value;
         _orchestrator = orchestrator;
         _readiness = readiness;
+        _schemaMigrator = schemaMigrator;
         _store = store;
         _history = history;
         _runner = runner;
@@ -65,6 +68,9 @@ public class StudentHostedService : BackgroundService
     {
         try
         {
+            // сначала схема: чистая база накатывается автоматически, до любого обращения к хранилищу
+            await _schemaMigrator.MigrateAsync(stoppingToken);
+
             if (!await PrepareServicesAsync(stoppingToken))
             {
                 _lifetime.StopApplication();

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -83,38 +84,30 @@ public class StudentDayRunnerTests
     }
 
     [Fact]
-    public async Task MakeStepAsync_WritesAttendedOutcomesToHistoryService_SkippedNotWritten()
+    public async Task MakeStepAsync_ReturnsOutcomesForAllSubjects_SkippedCountedAsNotAsked()
     {
-        var historyClient = new Mock<IHistoryClient>();
-        var runner = CreateRunner(attendAll: false, out FakeTeachers teachers, historyClient);
+        var runner = CreateRunner(attendAll: false, out FakeTeachers teachers);
         teachers.Asked = false;
 
-        await runner.MakeStepAsync(CancellationToken.None);
+        IReadOnlyList<RunOutcome> outcomes = await runner.MakeStepAsync(CancellationToken.None);
 
-        // посещённых пар нет - в Сервис Истории ничего не уходит
-        historyClient.Verify(
-            h => h.RecordAsync(It.IsAny<RunOutcome>(), It.IsAny<CancellationToken>()),
-            Times.Never);
+        Assert.Equal(6, outcomes.Count);
+        Assert.All(outcomes, outcome => Assert.False(outcome.Asked));
     }
 
     [Fact]
-    public async Task MakeStepAsync_AttendedPairs_RecordedToHistoryService()
+    public async Task MakeStepAsync_AttendedPairs_ReturnActualAskedOutcomes()
     {
-        var historyClient = new Mock<IHistoryClient>();
-        var runner = CreateRunner(attendAll: true, out FakeTeachers teachers, historyClient);
+        var runner = CreateRunner(attendAll: true, out FakeTeachers teachers);
         teachers.Asked = true;
 
-        await runner.MakeStepAsync(CancellationToken.None);
+        IReadOnlyList<RunOutcome> outcomes = await runner.MakeStepAsync(CancellationToken.None);
 
-        historyClient.Verify(
-            h => h.RecordAsync(It.Is<RunOutcome>(o => o.Day == 1 && o.Asked), It.IsAny<CancellationToken>()),
-            Times.Exactly(6));
+        Assert.Equal(6, outcomes.Count);
+        Assert.All(outcomes, outcome => Assert.True(outcome.Asked));
     }
 
-    private static StudentDayRunner CreateRunner(
-        bool attendAll,
-        out FakeTeachers teachers,
-        Mock<IHistoryClient>? historyClient = null)
+    private static StudentDayRunner CreateRunner(bool attendAll, out FakeTeachers teachers)
     {
         teachers = new FakeTeachers();
 
@@ -123,10 +116,6 @@ public class StudentDayRunnerTests
         strategy.Setup(s => s.DecideDay(It.IsAny<int>(), It.IsAny<IReadOnlyStudentHistory>()))
             .Returns(plan);
 
-        return new StudentDayRunner(
-            teachers,
-            strategy.Object,
-            new ClientStudentHistory(),
-            historyClient?.Object ?? Mock.Of<IHistoryClient>());
+        return new StudentDayRunner(teachers, strategy.Object, new ClientStudentHistory());
     }
 }

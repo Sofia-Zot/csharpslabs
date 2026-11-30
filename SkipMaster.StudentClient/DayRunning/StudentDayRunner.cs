@@ -3,20 +3,19 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkipMaster.Domain;
-using SkipMaster.StudentClient.History;
 using SkipMaster.StudentClient.Teachers;
 
 namespace SkipMaster.StudentClient.DayRunning;
 
 /// <summary>
 /// Один учебный день по шагам - план стратегии, опросы преподавателей по http, удовольствие, вылет.
-/// Исходы посещённых пар пишутся в Сервис Истории - преподаватели с правилами 2/3 видят корректное «вчера».
+/// Исходы всех пар возвращаются для student_runs (в «вчера» лабы 4 прогуленная пара = не спросили);
+/// писателем в Сервис Истории является преподаватель - студент в Историю не пишет.
 /// </summary>
 public sealed class StudentDayRunner(
     ITeacherClient teachers,
     ISkipStrategy strategy,
-    IStudentHistory history,
-    IHistoryClient historyClient)
+    IStudentHistory history)
 {
     private const int PleasurePerSkip = 1;
 
@@ -75,13 +74,8 @@ public sealed class StudentDayRunner(
                     exploded = true;
                 }
             }
-            else
-            {
-                // исход известен только на посещённых парах - его видят преподаватели с правилами 2/3 на следующий день
-                var outcome = new RunOutcome(CurrentDay, subject, asked);
-                outcomes.Add(outcome);
-                await historyClient.RecordAsync(outcome, cancellationToken);
-            }
+            // в student_runs - все шесть пар: посещённые с фактическим исходом, прогуленная = не спросили
+            outcomes.Add(new RunOutcome(CurrentDay, subject, attended && asked));
 
             history.Record(CurrentDay, subject, attended, asked);
         }
