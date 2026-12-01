@@ -17,6 +17,10 @@ public sealed class SkipMasterDbContext(DbContextOptions<SkipMasterDbContext> op
 
     public DbSet<TeacherRuleEntity> TeacherRules => Set<TeacherRuleEntity>();
 
+    public DbSet<StudentRunEntity> StudentRuns => Set<StudentRunEntity>();
+
+    public DbSet<StudentRunOutcomeEntity> StudentRunOutcomes => Set<StudentRunOutcomeEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<SemesterSessionEntity>(entity =>
@@ -43,6 +47,23 @@ public sealed class SkipMasterDbContext(DbContextOptions<SkipMasterDbContext> op
             entity.ToTable("teacher_rules");
             entity.HasKey(e => e.Id);
             entity.HasIndex(e => new { e.SessionId, e.Subject }).IsUnique();
+        });
+
+        modelBuilder.Entity<StudentRunEntity>(entity =>
+        {
+            entity.ToTable("student_runs");
+            entity.HasKey(e => e.Id);
+            entity.HasMany(e => e.Outcomes)
+                .WithOne(o => o.Run)
+                .HasForeignKey(o => o.RunId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<StudentRunOutcomeEntity>(entity =>
+        {
+            entity.ToTable("student_run_outcomes");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.RunId, e.Day, e.Subject }).IsUnique();
         });
     }
 }

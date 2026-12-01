@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "SkipMaster.StudentClient": {
+      "commandName": "Project"
+    },
+    "SkipMaster.StudentClient (compose)": {
+      "commandName": "Project",
+      "commandLineArgs": "--StudentOptions:Orchestration:Enabled=false"
+    }
+  }
+}

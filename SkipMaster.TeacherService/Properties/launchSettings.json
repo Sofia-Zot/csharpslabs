@@ -1,0 +1,58 @@
+{
+  "profiles": {
+    "Teacher-Calculus": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "applicationUrl": "http://localhost:5111",
+      "environmentVariables": {
+        "Teacher__Subject": "Calculus",
+        "Teacher__RuleSeed": "101"
+      }
+    },
+    "Teacher-LinearAlgebra": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "applicationUrl": "http://localhost:5112",
+      "environmentVariables": {
+        "Teacher__Subject": "LinearAlgebra",
+        "Teacher__RuleSeed": "102"
+      }
+    },
+    "Teacher-DiscreteMath": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "applicationUrl": "http://localhost:5113",
+      "environmentVariables": {
+        "Teacher__Subject": "DiscreteMath",
+        "Teacher__RuleSeed": "103"
+      }
+    },
+    "Teacher-Programming": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "applicationUrl": "http://localhost:5114",
+      "environmentVariables": {
+        "Teacher__Subject": "Programming",
+        "Teacher__RuleSeed": "104"
+      }
+    },
+    "Teacher-Physics": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "applicationUrl": "http://localhost:5115",
+      "environmentVariables": {
+        "Teacher__Subject": "Physics",
+        "Teacher__RuleSeed": "105"
+      }
+    },
+    "Teacher-English": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "applicationUrl": "http://localhost:5116",
+      "environmentVariables": {
+        "Teacher__Subject": "English",
+        "Teacher__RuleSeed": "106"
+      }
+    }
+  }
+}

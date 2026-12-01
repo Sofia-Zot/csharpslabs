@@ -1,0 +1,126 @@
+# Лаба 5: Сервис Истории + 6 Сервисов Преподавателей.
+# Студент запускается с хоста (консоль, режим без оркестрации) - см. README «Как запускать».
+# Postgres тот же, что в docker-compose.yml: том совпадает, контейнеры можно чередовать.
+services:
+  postgres:
+    image: postgres:17
+    container_name: skipmaster-postgres
+    environment:
+      POSTGRES_DB: skipmaster
+      POSTGRES_USER: skipmaster
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skipmaster}
+    ports:
+      - "5433:5432"
+    volumes:
+      - skipmaster-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skipmaster -d skipmaster"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  history:
+    build:
+      context: .
+      dockerfile: SkipMaster.HistoryService/Dockerfile
+    container_name: skipmaster-history
+    environment:
+      Urls: http://+:8080
+    ports:
+      - "5100:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  teacher-calculus:
+    build:
+      context: .
+      dockerfile: SkipMaster.TeacherService/Dockerfile
+    container_name: skipmaster-teacher-calculus
+    environment:
+      Urls: http://+:8080
+      Teacher__Subject: Calculus
+      Teacher__RuleSeed: 101
+      Teacher__HistoryServiceUrl: http://history:8080
+    ports:
+      - "5111:8080"
+    depends_on:
+      - history
+
+  teacher-linear-algebra:
+    build:
+      context: .
+      dockerfile: SkipMaster.TeacherService/Dockerfile
+    container_name: skipmaster-teacher-linear-algebra
+    environment:
+      Urls: http://+:8080
+      Teacher__Subject: LinearAlgebra
+      Teacher__RuleSeed: 102
+      Teacher__HistoryServiceUrl: http://history:8080
+    ports:
+      - "5112:8080"
+    depends_on:
+      - history
+
+  teacher-discrete-math:
+    build:
+      context: .
+      dockerfile: SkipMaster.TeacherService/Dockerfile
+    container_name: skipmaster-teacher-discrete-math
+    environment:
+      Urls: http://+:8080
+      Teacher__Subject: DiscreteMath
+      Teacher__RuleSeed: 103
+      Teacher__HistoryServiceUrl: http://history:8080
+    ports:
+      - "5113:8080"
+    depends_on:
+      - history
+
+  teacher-programming:
+    build:
+      context: .
+      dockerfile: SkipMaster.TeacherService/Dockerfile
+    container_name: skipmaster-teacher-programming
+    environment:
+      Urls: http://+:8080
+      Teacher__Subject: Programming
+      Teacher__RuleSeed: 104
+      Teacher__HistoryServiceUrl: http://history:8080
+    ports:
+      - "5114:8080"
+    depends_on:
+      - history
+
+  teacher-physics:
+    build:
+      context: .
+      dockerfile: SkipMaster.TeacherService/Dockerfile
+    container_name: skipmaster-teacher-physics
+    environment:
+      Urls: http://+:8080
+      Teacher__Subject: Physics
+      Teacher__RuleSeed: 105
+      Teacher__HistoryServiceUrl: http://history:8080
+    ports:
+      - "5115:8080"
+    depends_on:
+      - history
+
+  teacher-english:
+    build:
+      context: .
+      dockerfile: SkipMaster.TeacherService/Dockerfile
+    container_name: skipmaster-teacher-english
+    environment:
+      Urls: http://+:8080
+      Teacher__Subject: English
+      Teacher__RuleSeed: 106
+      Teacher__HistoryServiceUrl: http://history:8080
+    ports:
+      - "5116:8080"
+    depends_on:
+      - history
+
+volumes:
+  skipmaster-pgdata:

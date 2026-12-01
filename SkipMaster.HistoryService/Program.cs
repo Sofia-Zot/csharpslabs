@@ -1,0 +1,61 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using SkipMaster.Domain;
+using SkipMaster.HistoryService.Contracts;
+using SkipMaster.HistoryService.History;
+
+// конфиг лежит рядом со сборкой - сервис стартует из любой папки
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory,
+});
+
+builder.Services.AddSingleton<IHistoryStore, InMemoryHistoryStore>();
+
+var app = builder.Build();
+
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+app.MapPost("/history", async Task<IResult> (AskOutcomeRequest? request, IHistoryStore store, CancellationToken cancellationToken) =>
+{
+    if (request == null)
+    {
+        return Results.BadRequest(new ErrorResponse("Тело запроса пустое - нужны day, subject, asked"));
+    }
+
+    if (request.Day < 1)
+    {
+        return Results.BadRequest(new ErrorResponse("День должен быть >= 1"));
+    }
+
+    if (!Enum.TryParse(request.Subject, ignoreCase: true, out Subject subject))
+    {
+        return Results.BadRequest(new ErrorResponse($"Неизвестный предмет: {request.Subject}"));
+    }
+
+    await store.RecordAsync(request.Day, subject, request.Asked, cancellationToken);
+    return Results.Ok(new AskOutcomeResponse(request.Day, subject.ToString(), request.Asked));
+});
+
+app.MapGet("/history", async Task<IResult> (int? day, string? subject, IHistoryStore store, CancellationToken cancellationToken) =>
+{
+    if (day == null || day < 1)
+    {
+        return Results.BadRequest(new ErrorResponse("Параметр day обязателен и должен быть >= 1"));
+    }
+
+    if (subject == null || !Enum.TryParse(subject, ignoreCase: true, out Subject parsedSubject))
+    {
+        return Results.BadRequest(new ErrorResponse($"Неизвестный предмет: {subject}"));
+    }
+
+    bool? asked = await store.TryGetAsync(day.Value, parsedSubject, cancellationToken);
+    return Results.Ok(new AskOutcomeResponse(day.Value, parsedSubject.ToString(), asked));
+});
+
+app.Run();

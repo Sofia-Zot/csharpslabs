@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace SkipMaster.Domain.Rules;
 
@@ -21,6 +22,8 @@ public sealed class XorSubjectsRule : IAskRule
     public Subject SubjectA { get; }
 
     public Subject SubjectB { get; }
+
+    public IReadOnlyList<Subject> WatchedSubjects => new[] { SubjectA, SubjectB };
 
     public bool ShouldAsk(YesterdayInfo yesterday, IRandomSource random)
     {
