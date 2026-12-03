@@ -1,6 +1,7 @@
 # Лаба 5: Сервис Истории + 6 Сервисов Преподавателей.
 # Студент запускается с хоста (консоль, режим без оркестрации) - см. README «Как запускать».
 # Postgres тот же, что в docker-compose.yml: том совпадает, контейнеры можно чередовать.
+# init: true - минимальный init внутри контейнера корректно останавливает dotnet и не оставляет зомби.
 services:
   postgres:
     image: postgres:17
@@ -37,6 +38,7 @@ services:
       context: .
       dockerfile: SkipMaster.HistoryService/Dockerfile
     container_name: skipmaster-history
+    init: true
     environment:
       Urls: http://+:8080
       RabbitMq__Uri: amqp://guest:guest@rabbitmq:5672
@@ -53,6 +55,7 @@ services:
       context: .
       dockerfile: SkipMaster.TeacherService/Dockerfile
     container_name: skipmaster-teacher-calculus
+    init: true
     environment:
       Urls: http://+:8080
       Teacher__Subject: Calculus
@@ -69,6 +72,7 @@ services:
       context: .
       dockerfile: SkipMaster.TeacherService/Dockerfile
     container_name: skipmaster-teacher-linear-algebra
+    init: true
     environment:
       Urls: http://+:8080
       Teacher__Subject: LinearAlgebra
@@ -85,6 +89,7 @@ services:
       context: .
       dockerfile: SkipMaster.TeacherService/Dockerfile
     container_name: skipmaster-teacher-discrete-math
+    init: true
     environment:
       Urls: http://+:8080
       Teacher__Subject: DiscreteMath
@@ -101,6 +106,7 @@ services:
       context: .
       dockerfile: SkipMaster.TeacherService/Dockerfile
     container_name: skipmaster-teacher-programming
+    init: true
     environment:
       Urls: http://+:8080
       Teacher__Subject: Programming
@@ -117,6 +123,7 @@ services:
       context: .
       dockerfile: SkipMaster.TeacherService/Dockerfile
     container_name: skipmaster-teacher-physics
+    init: true
     environment:
       Urls: http://+:8080
       Teacher__Subject: Physics
@@ -133,6 +140,7 @@ services:
       context: .
       dockerfile: SkipMaster.TeacherService/Dockerfile
     container_name: skipmaster-teacher-english
+    init: true
     environment:
       Urls: http://+:8080
       Teacher__Subject: English
