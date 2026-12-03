@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SkipMaster.Domain;
+using SkipMaster.Messaging;
 using SkipMaster.Simulation;
 using SkipMaster.TeacherService.AskHandling;
 using SkipMaster.TeacherService.Contracts;
@@ -49,7 +51,12 @@ builder.Services.AddSingleton<TeacherAskHandler>();
 builder.Services.AddHttpClient<HistoryHttpClient>(client => client.BaseAddress = new Uri(historyUrl))
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseProxy = false });
 builder.Services.AddTransient<IHistoryReader>(services => services.GetRequiredService<HistoryHttpClient>());
-builder.Services.AddTransient<IHistoryWriter>(services => services.GetRequiredService<HistoryHttpClient>());
+
+// исходы опросов пишутся в Сервис Истории через очередь, чтение «вчера» остаётся синхронным http
+builder.Services.AddOptions<RabbitMqOptions>().Bind(builder.Configuration.GetSection(RabbitMqOptions.SectionName));
+builder.Services.AddSingleton<IEventPublisher>(services =>
+    new RabbitMqEventPublisher(services.GetRequiredService<IOptions<RabbitMqOptions>>().Value));
+builder.Services.AddTransient<IHistoryWriter, QueueHistoryWriter>();
 
 var app = builder.Build();
 
@@ -80,6 +87,10 @@ app.MapPost("/ask", async Task<IResult> (
         return Results.Json(
             new AskErrorResponse($"Сервис Истории недоступен: {exception.Message}"),
             statusCode: 500);
+    }
+    catch (InvalidOperationException exception)
+    {
+        return Results.Json(new AskErrorResponse(exception.Message), statusCode: 500);
     }
 });
 

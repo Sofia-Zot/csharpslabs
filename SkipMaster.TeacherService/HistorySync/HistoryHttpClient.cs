@@ -8,9 +8,9 @@ using SkipMaster.Domain;
 namespace SkipMaster.TeacherService.HistorySync;
 
 /// <summary>
-/// Http-адаптер к Сервису Истории - читает и пишет исходы, повторяет сетевые сбои.
+/// Http-адаптер к Сервису Истории - читает исходы «вчера», повторяет сетевые сбои.
 /// </summary>
-public sealed class HistoryHttpClient(HttpClient http) : IHistoryReader, IHistoryWriter
+public sealed class HistoryHttpClient(HttpClient http) : IHistoryReader
 {
     private const int MaxAttempts = 3;
 
@@ -23,17 +23,6 @@ public sealed class HistoryHttpClient(HttpClient http) : IHistoryReader, IHistor
             var response = await http.GetFromJsonAsync<HistoryAskOutcomeResponse>(
                 $"/history?day={day}&subject={subject}", cancellationToken);
             return response?.Asked;
-        }, cancellationToken);
-    }
-
-    public async Task RecordOutcomeAsync(int day, Subject subject, bool asked, CancellationToken cancellationToken)
-    {
-        await WithRetriesAsync(async () =>
-        {
-            HttpResponseMessage response = await http.PostAsJsonAsync(
-                "/history", new { day, subject = subject.ToString(), asked }, cancellationToken);
-            response.EnsureSuccessStatusCode();
-            return true;
         }, cancellationToken);
     }
 
