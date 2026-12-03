@@ -5,7 +5,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using SkipMaster.Domain;
+using SkipMaster.Messaging;
 using SkipMaster.StudentClient;
 using SkipMaster.StudentClient.DayRunning;
 using SkipMaster.StudentClient.History;
@@ -57,6 +59,14 @@ builder.ConfigureServices((context, services) =>
     services.AddSingleton<StudentDayRunner>();
     services.AddSingleton<ServiceOrchestrator>();
     services.AddSingleton<ServiceReadinessWaiter>();
+    services.AddSingleton<DayReadinessWaiter>();
+    services.AddSingleton<DayClosedPublisher>();
+
+    // маркер закрытия дня уходит в ту же очередь, что и исходы преподавателей
+    services.AddOptions<RabbitMqOptions>().Bind(context.Configuration.GetSection(RabbitMqOptions.SectionName));
+    services.AddSingleton<IEventPublisher>(serviceProvider =>
+        new RabbitMqEventPublisher(serviceProvider.GetRequiredService<IOptions<RabbitMqOptions>>().Value));
+
     services.AddSingleton<SessionStartupState>();
     services.AddHostedService<StudentHostedService>();
 });

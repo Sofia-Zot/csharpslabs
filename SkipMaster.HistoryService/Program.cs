@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
@@ -12,6 +13,8 @@ using SkipMaster.HistoryService.Queue;
 using SkipMaster.Messaging;
 
 // конфиг лежит рядом со сборкой - сервис стартует из любой папки
+Console.OutputEncoding = Encoding.UTF8;
+
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,

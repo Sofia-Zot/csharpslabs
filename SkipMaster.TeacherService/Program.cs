@@ -1,5 +1,6 @@
 using System;
 using System.Net.Http;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
@@ -15,6 +16,8 @@ using SkipMaster.TeacherService.Contracts;
 using SkipMaster.TeacherService.HistorySync;
 
 // конфиг лежит рядом со сборкой - сервис стартует из любой папки
+Console.OutputEncoding = Encoding.UTF8;
+
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,
