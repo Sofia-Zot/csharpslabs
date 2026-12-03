@@ -54,13 +54,25 @@ public sealed class RabbitMqEventPublisher(RabbitMqOptions options) : IEventPubl
 
     private async Task<IChannel> GetChannelAsync(CancellationToken cancellationToken)
     {
-        if (_channel is { IsOpen: true })
+        if (_connection is { IsOpen: true } && _channel is { IsOpen: true })
         {
             return _channel;
         }
 
-        if (_connection == null)
+        if (_connection is not { IsOpen: true })
         {
+            if (_channel != null)
+            {
+                await _channel.DisposeAsync();
+                _channel = null;
+            }
+
+            if (_connection != null)
+            {
+                await _connection.DisposeAsync();
+                _connection = null;
+            }
+
             var factory = new ConnectionFactory { Uri = new Uri(options.Uri) };
             _connection = await factory.CreateConnectionAsync(cancellationToken);
         }

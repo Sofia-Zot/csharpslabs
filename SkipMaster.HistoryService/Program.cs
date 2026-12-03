@@ -4,9 +4,12 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SkipMaster.Domain;
 using SkipMaster.HistoryService.Contracts;
 using SkipMaster.HistoryService.History;
+using SkipMaster.HistoryService.Queue;
+using SkipMaster.Messaging;
 
 // конфиг лежит рядом со сборкой - сервис стартует из любой папки
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -16,6 +19,15 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 });
 
 builder.Services.AddSingleton<IHistoryStore, InMemoryHistoryStore>();
+
+// исходы приходят из очереди RabbitMQ - чтение и endpoint'ы живут независимо
+builder.Services.AddOptions<RabbitMqOptions>().Bind(builder.Configuration.GetSection(RabbitMqOptions.SectionName));
+builder.Services.AddSingleton<IEventConsumer, QueueEventConsumer>();
+builder.Services.AddSingleton(services =>
+    new RabbitMqEventListener(
+        services.GetRequiredService<IOptions<RabbitMqOptions>>().Value,
+        services.GetRequiredService<IEventConsumer>()));
+builder.Services.AddHostedService<QueueConsumerHostedService>();
 
 var app = builder.Build();
 
@@ -39,7 +51,21 @@ app.MapPost("/history", async Task<IResult> (AskOutcomeRequest? request, IHistor
     }
 
     await store.RecordAsync(request.Day, subject, request.Asked, cancellationToken);
+
+    // прямой POST /history - только сидирование при продолжении прогона; оно же закрывает день
+    await store.MarkDayReadyAsync(request.Day, cancellationToken);
     return Results.Ok(new AskOutcomeResponse(request.Day, subject.ToString(), request.Asked));
+});
+
+app.MapGet("/ready", async Task<IResult> (int? day, IHistoryStore store, CancellationToken cancellationToken) =>
+{
+    if (day == null || day < 1)
+    {
+        return Results.BadRequest(new ErrorResponse("Параметр day обязателен и должен быть >= 1"));
+    }
+
+    bool ready = await store.IsDayReadyAsync(day.Value, cancellationToken);
+    return Results.Ok(ready);
 });
 
 app.MapGet("/history", async Task<IResult> (int? day, string? subject, IHistoryStore store, CancellationToken cancellationToken) =>
