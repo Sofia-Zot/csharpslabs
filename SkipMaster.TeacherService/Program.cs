@@ -55,7 +55,7 @@ builder.Services.AddHttpClient<HistoryHttpClient>(client => client.BaseAddress =
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseProxy = false });
 builder.Services.AddTransient<IHistoryReader>(services => services.GetRequiredService<HistoryHttpClient>());
 
-// исходы опросов пишутся в Сервис Истории через очередь, чтение «вчера» остаётся синхронным http
+// исходы опросов пишутся в Сервис Истории через очередь, чтение «вчера» остается синхронным http
 builder.Services.AddOptions<RabbitMqOptions>().Bind(builder.Configuration.GetSection(RabbitMqOptions.SectionName));
 builder.Services.AddSingleton<IEventPublisher>(services =>
     new RabbitMqEventPublisher(services.GetRequiredService<IOptions<RabbitMqOptions>>().Value));

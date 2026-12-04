@@ -8,7 +8,7 @@ using SkipMaster.Messaging.Events;
 namespace SkipMaster.Messaging;
 
 /// <summary>
-/// Читает события из очереди RabbitMQ и передаёт обработчику; ack - только после успешной обработки.
+/// Читает события из очереди RabbitMQ и передает обработчику; ack - только после успешной обработки.
 /// </summary>
 public sealed class RabbitMqEventListener(RabbitMqOptions options, IEventConsumer consumer) : IAsyncDisposable
 {
@@ -80,7 +80,7 @@ public sealed class RabbitMqEventListener(RabbitMqOptions options, IEventConsume
         }
         catch (Exception)
         {
-            // ошибка обработки - вернём в очередь, upsert в Истории переживёт повторную доставку
+            // ошибка обработки - вернем в очередь, upsert в Истории переживет повторную доставку
             await _channel!.BasicNackAsync(eventArgs.DeliveryTag, multiple: false, requeue: true, CancellationToken.None);
         }
     }
