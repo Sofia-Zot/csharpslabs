@@ -97,6 +97,20 @@ public sealed class EfStudentRunStoreTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RemoveRun_CascadesToItsOutcomes()
+    {
+        int runId = await _store.CreateRunAsync();
+        await _store.SaveDayAsync(runId, currentDay: 2, totalPleasure: 3, exploded: false, CreateOutcomes(day: 1));
+        await _store.SaveDayAsync(runId, currentDay: 3, totalPleasure: 5, exploded: true, CreateOutcomes(day: 2));
+
+        _context.StudentRuns.Remove((await _context.StudentRuns.FindAsync(runId))!);
+        await _context.SaveChangesAsync();
+
+        Assert.Equal(0, await _context.StudentRuns.CountAsync());
+        Assert.Equal(0, await _context.StudentRunOutcomes.CountAsync());
+    }
+
+    [Fact]
     public async Task SaveDayAsync_TwiceForSameDay_KeepsSingleOutcomePerSubject()
     {
         int runId = await _store.CreateRunAsync();

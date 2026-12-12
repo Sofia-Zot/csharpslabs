@@ -11,7 +11,7 @@ using SkipMaster.Storage;
 namespace SkipMaster.Storage.Migrations
 {
     [DbContext(typeof(SkipMasterDbContext))]
-    [Migration("20261124130251_Initial")]
+    [Migration("20261212154123_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -44,6 +44,14 @@ namespace SkipMaster.Storage.Migrations
                     b.Property<int>("TotalPleasure")
                         .HasColumnType("integer");
 
+                    b.Property<string>("YesterdayAsked")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("YesterdayAttended")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
                     b.HasKey("Id");
 
                     b.ToTable("semester_sessions", (string)null);
@@ -74,7 +82,8 @@ namespace SkipMaster.Storage.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SessionId");
+                    b.HasIndex("SessionId", "Subject")
+                        .IsUnique();
 
                     b.ToTable("teacher_rules", (string)null);
                 });

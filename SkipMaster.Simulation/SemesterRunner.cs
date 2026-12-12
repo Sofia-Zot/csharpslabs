@@ -12,6 +12,7 @@ public sealed class SemesterRunner : ISemesterRunner
     private readonly ISkipStrategy _strategy;
     private readonly IStudentHistory _history;
     private YesterdayInfo _yesterday;
+    private IReadOnlyList<SubjectOutcome>? _lastDayOutcomes;
     private int _daysCompleted;
 
     public SemesterRunner(
@@ -47,6 +48,7 @@ public sealed class SemesterRunner : ISemesterRunner
 
         (DayOutcome outcome, _yesterday) = _dayGenerator.RunDay(
             CurrentDay, _teachers, _strategy, _history, _yesterday);
+        _lastDayOutcomes = outcome.Subjects;
 
         _daysCompleted++;
 
@@ -72,8 +74,13 @@ public sealed class SemesterRunner : ISemesterRunner
             CurrentDay = CurrentDay,
             TotalPleasure = TotalPleasure,
             Exploded = Exploded,
-            YesterdayAsked = Enum.GetValues<Subject>()
-                .ToDictionary(subject => subject, subject => _yesterday.WasAsked(subject)),
+            YesterdayAsked = _lastDayOutcomes != null
+                ? _lastDayOutcomes.ToDictionary(outcome => outcome.Subject, outcome => outcome.Asked)
+                : Enum.GetValues<Subject>()
+                    .ToDictionary(subject => subject, subject => _yesterday.WasAsked(subject)),
+            YesterdayAttended = _lastDayOutcomes != null
+                ? _lastDayOutcomes.ToDictionary(outcome => outcome.Subject, outcome => outcome.Attended)
+                : new Dictionary<Subject, bool>(),
             Rules = _teachers.Select(teacher => teacher.DescribeRule()).ToArray(),
         };
     }
@@ -97,6 +104,15 @@ public sealed class SemesterRunner : ISemesterRunner
         runner._yesterday = snapshot.YesterdayAsked.Count > 0
             ? YesterdayInfo.FromAsked(snapshot.YesterdayAsked)
             : YesterdayInfo.AllNotAsked();
+
+        // "вчера" -> локальная история наблюдений, чтобы стратегия после Continue видела корректный последний день;
+        // прогуленные пары записываются без исхода - студент его не наблюдал
+        foreach (var pair in snapshot.YesterdayAsked)
+        {
+            bool attended = !snapshot.YesterdayAttended.TryGetValue(pair.Key, out bool wasAttended) || wasAttended;
+            history.Record(snapshot.CurrentDay - 1, pair.Key, attended, attended && pair.Value);
+        }
+
         return runner;
     }
 }

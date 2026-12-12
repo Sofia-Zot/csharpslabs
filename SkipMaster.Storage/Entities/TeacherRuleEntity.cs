@@ -3,8 +3,9 @@ using SkipMaster.Domain;
 namespace SkipMaster.Storage.Entities;
 
 /// <summary>
-/// Параметры правила одного преподавателя внутри сессии (тип 1-3, предметы А и Б).
+/// Параметры правила одного преподавателя внутри сессии (тип правила, предметы А и Б).
 /// </summary>
+/// <remarks>RuleType хранит числовое значение <see cref="AskRuleKind"/>.</remarks>
 public sealed class TeacherRuleEntity
 {
     public int Id { get; set; }
