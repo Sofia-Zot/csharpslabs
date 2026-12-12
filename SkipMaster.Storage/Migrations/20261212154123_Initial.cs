@@ -20,7 +20,9 @@ namespace SkipMaster.Storage.Migrations
                     CurrentDay = table.Column<int>(type: "integer", nullable: false),
                     TotalPleasure = table.Column<int>(type: "integer", nullable: false),
                     Exploded = table.Column<bool>(type: "boolean", nullable: false),
-                    IsFinished = table.Column<bool>(type: "boolean", nullable: false)
+                    IsFinished = table.Column<bool>(type: "boolean", nullable: false),
+                    YesterdayAsked = table.Column<string>(type: "jsonb", nullable: false),
+                    YesterdayAttended = table.Column<string>(type: "jsonb", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -51,9 +53,10 @@ namespace SkipMaster.Storage.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_teacher_rules_SessionId",
+                name: "IX_teacher_rules_SessionId_Subject",
                 table: "teacher_rules",
-                column: "SessionId");
+                columns: new[] { "SessionId", "Subject" },
+                unique: true);
         }
 
         /// <inheritdoc />

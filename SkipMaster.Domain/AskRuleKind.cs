@@ -5,7 +5,7 @@ namespace SkipMaster.Domain;
 /// </summary>
 public enum AskRuleKind
 {
-    Random = 1,
-    DependOnSubject = 2,
-    XorSubjects = 3,
+    Random,
+    DependOnSubject,
+    XorSubjects,
 }

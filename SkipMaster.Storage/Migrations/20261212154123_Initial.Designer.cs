@@ -11,8 +11,8 @@ using SkipMaster.Storage;
 namespace SkipMaster.Storage.Migrations
 {
     [DbContext(typeof(SkipMasterDbContext))]
-    [Migration("20261129113048_SessionYesterday")]
-    partial class SessionYesterday
+    [Migration("20261212154123_Initial")]
+    partial class Initial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -46,7 +46,11 @@ namespace SkipMaster.Storage.Migrations
 
                     b.Property<string>("YesterdayAsked")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("YesterdayAttended")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
 
                     b.HasKey("Id");
 
@@ -78,7 +82,8 @@ namespace SkipMaster.Storage.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SessionId");
+                    b.HasIndex("SessionId", "Subject")
+                        .IsUnique();
 
                     b.ToTable("teacher_rules", (string)null);
                 });
