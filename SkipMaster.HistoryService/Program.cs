@@ -22,6 +22,7 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 });
 
 builder.Services.AddSingleton<IHistoryStore, InMemoryHistoryStore>();
+builder.Services.AddSingleton<DayReadinessTracker>();
 
 // исходы приходят из очереди RabbitMQ - чтение и endpoint'ы живут независимо
 builder.Services.AddOptions<RabbitMqOptions>().Bind(builder.Configuration.GetSection(RabbitMqOptions.SectionName));
@@ -36,7 +37,11 @@ var app = builder.Build();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
-app.MapPost("/history", async Task<IResult> (AskOutcomeRequest? request, IHistoryStore store, CancellationToken cancellationToken) =>
+app.MapPost("/history", async Task<IResult> (
+    AskOutcomeRequest? request,
+    IHistoryStore store,
+    DayReadinessTracker readiness,
+    CancellationToken cancellationToken) =>
 {
     if (request == null)
     {
@@ -56,18 +61,18 @@ app.MapPost("/history", async Task<IResult> (AskOutcomeRequest? request, IHistor
     await store.RecordAsync(request.Day, subject, request.Asked, cancellationToken);
 
     // прямой POST /history - только сидирование при продолжении прогона; оно же закрывает день
-    await store.MarkDayReadyAsync(request.Day, cancellationToken);
+    readiness.MarkSeeded(request.Day);
     return Results.Ok(new AskOutcomeResponse(request.Day, subject.ToString(), request.Asked));
 });
 
-app.MapGet("/ready", async Task<IResult> (int? day, IHistoryStore store, CancellationToken cancellationToken) =>
+app.MapGet("/ready", async Task<IResult> (int? day, DayReadinessTracker readiness, CancellationToken cancellationToken) =>
 {
     if (day == null || day < 1)
     {
         return Results.BadRequest(new ErrorResponse("Параметр day обязателен и должен быть >= 1"));
     }
 
-    bool ready = await store.IsDayReadyAsync(day.Value, cancellationToken);
+    bool ready = readiness.IsReady(day.Value);
     return Results.Ok(ready);
 });
 

@@ -277,6 +277,35 @@ public class StudentHostedServiceTests
             Times.Once);
     }
 
+    [Fact]
+    public async Task RunAsync_NewMode_MarkerCarriesAttendedSubjectsOfTheDay()
+    {
+        var teachers = HealthyTeachers();
+        using var cts = new CancellationTokenSource();
+        var store = new Mock<IStudentRunStore>();
+        store.Setup(s => s.CreateRunAsync()).ReturnsAsync(5);
+        store.Setup(s => s.SaveDayAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<IReadOnlyList<RunOutcome>>()))
+            .Callback(() => cts.Cancel())
+            .Returns(Task.CompletedTask);
+        var publisher = new Mock<IEventPublisher>();
+        // посещаем первые две пары, остальные прогуливаем; никто не спрашивает - вылета нет
+        var plan = new[] { true, true, false, false, false, false };
+        TestableHostedService service = CreateService(
+            teachers.Object, store.Object, Mock.Of<IHostApplicationLifetime>(), publisher: publisher, plan: plan);
+
+        await service.RunAsync(cts.Token);
+
+        publisher.Verify(
+            p => p.PublishAsync(
+                It.Is<DayClosedMessage>(m =>
+                    m.Day == 1
+                    && m.AttendedSubjects.Count == 2
+                    && m.AttendedSubjects.Contains(Subject.Calculus)
+                    && m.AttendedSubjects.Contains(Subject.LinearAlgebra)),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
     private static bool IsServiceUnavailableMessage(object? state)
     {
         return state?.ToString()?.Contains("Сервис недоступен") == true;
@@ -328,7 +357,8 @@ public class StudentHostedServiceTests
         Mock<IEventPublisher>? publisher = null,
         bool continueSession = false,
         bool attendAll = true,
-        bool yesterdayReady = true)
+        bool yesterdayReady = true,
+        bool[]? plan = null)
     {
         var options = Options.Create(new StudentOptions
         {
@@ -336,10 +366,10 @@ public class StudentHostedServiceTests
             Orchestration = new OrchestrationOptions { Enabled = false },
         });
 
-        var plan = Enumerable.Repeat(attendAll, 6).ToArray();
+        var dayPlan = plan ?? Enumerable.Repeat(attendAll, 6).ToArray();
         var strategy = new Mock<ISkipStrategy>();
         strategy.Setup(s => s.DecideDay(It.IsAny<int>(), It.IsAny<IReadOnlyStudentHistory>()))
-            .Returns(plan);
+            .Returns(dayPlan);
 
         var runner = new StudentDayRunner(teachers, strategy.Object, new ClientStudentHistory());
         var orchestrator = new ServiceOrchestrator(options, Mock.Of<ILogger<ServiceOrchestrator>>());

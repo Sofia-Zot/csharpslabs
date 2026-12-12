@@ -13,6 +13,7 @@
     <ProjectReference Include="..\SkipMaster.Simulation\SkipMaster.Simulation.csproj" />
     <ProjectReference Include="..\SkipMaster.Strategies\SkipMaster.Strategies.csproj" />
     <ProjectReference Include="..\SkipMaster.StudentClient\SkipMaster.StudentClient.csproj" />
+    <ProjectReference Include="..\SkipMaster.TeacherService\SkipMaster.TeacherService.csproj" />
   </ItemGroup>
 
   <ItemGroup>

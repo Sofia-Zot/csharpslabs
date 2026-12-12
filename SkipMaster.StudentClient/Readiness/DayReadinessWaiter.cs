@@ -50,7 +50,13 @@ public sealed class DayReadinessWaiter(
             await Task.Delay(_pollInterval, cancellationToken);
         }
 
-        logger.LogError("День {Day} не стал готовым за {Timeout} с - завершаю работу", day, _timeout.TotalSeconds);
+        logger.LogError(
+            "День {Day} не стал готовым за {Timeout:F0} с. " +
+            "Если Сервис Истории был перезапущен посреди прогона, запустите клиент заново " +
+            "и выберите продолжение незавершенного семестра - сидирование восстановит «вчера». " +
+            "Завершаю работу штатно.",
+            day,
+            _timeout.TotalSeconds);
         return false;
     }
 }

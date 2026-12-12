@@ -23,4 +23,8 @@
     </None>
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="SkipMaster.Tests" />
+  </ItemGroup>
+
 </Project>

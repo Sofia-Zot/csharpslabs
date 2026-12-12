@@ -29,6 +29,9 @@ public sealed class StudentDayRunner(
 
     public bool Exploded { get; private set; }
 
+    // посещенные предметы последнего прожитого шага - для маркера закрытия дня
+    public IReadOnlyList<Subject> LastStepAttendedSubjects { get; private set; } = Array.Empty<Subject>();
+
     public double AveragePerDay => _daysCompleted == 0 ? 0 : TotalPleasure / (double)_daysCompleted;
 
     public void Restore(SessionProgress progress)
@@ -57,6 +60,7 @@ public sealed class StudentDayRunner(
         int pleasure = 0;
         bool exploded = false;
         var outcomes = new List<RunOutcome>(subjects.Length);
+        var attendedSubjects = new List<Subject>();
 
         for (int i = 0; i < subjects.Length; i++)
         {
@@ -64,7 +68,11 @@ public sealed class StudentDayRunner(
             bool attended = plan[i];
             bool asked = await teachers.AskAsync(subject, CurrentDay, attended, cancellationToken);
 
-            if (!attended)
+            if (attended)
+            {
+                attendedSubjects.Add(subject);
+            }
+            else
             {
                 pleasure += PleasurePerSkip;
 
@@ -74,7 +82,7 @@ public sealed class StudentDayRunner(
                     exploded = true;
                 }
             }
-            // в student_runs - все шесть пар: посещённые с фактическим исходом, прогуленная = не спросили
+            // в student_runs - все шесть пар: посещенные с фактическим исходом, прогуленная = не спросили
             outcomes.Add(new RunOutcome(CurrentDay, subject, attended && asked));
 
             history.Record(CurrentDay, subject, attended, asked);
@@ -83,6 +91,7 @@ public sealed class StudentDayRunner(
         // пирожок едим даже в день вылета
         pleasure += PleasurePerPie;
         _daysCompleted++;
+        LastStepAttendedSubjects = attendedSubjects;
 
         if (exploded)
         {

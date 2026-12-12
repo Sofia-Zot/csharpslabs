@@ -74,6 +74,12 @@ public class StudentHostedService : BackgroundService
     {
         try
         {
+            // инфраструктура раньше миграций: схема накатывается только на поднятую базу
+            if (_options.Orchestration.Enabled)
+            {
+                await _orchestrator.EnsureInfrastructureAsync(stoppingToken);
+            }
+
             // сначала схема: чистая база накатывается автоматически, до любого обращения к хранилищу
             await _schemaMigrator.MigrateAsync(stoppingToken);
 
@@ -200,7 +206,7 @@ public class StudentHostedService : BackgroundService
                 _runner.AveragePerDay);
 
             // день прожит полностью - закрываем его маркером; при вылете маркер не публикуется
-            await _dayClosedPublisher.PublishAsync(day, cancellationToken);
+            await _dayClosedPublisher.PublishAsync(day, _runner.LastStepAttendedSubjects, cancellationToken);
             _logger.LogInformation("День {Day} закрыт маркером в очереди", day);
 
             await Task.Delay(_options.DayDelayMilliseconds, cancellationToken);

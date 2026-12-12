@@ -14,4 +14,8 @@
     <ProjectReference Include="..\SkipMaster.Domain\SkipMaster.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="SkipMaster.Tests" />
+  </ItemGroup>
+
 </Project>
