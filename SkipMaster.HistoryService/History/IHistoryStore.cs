@@ -5,7 +5,7 @@ using SkipMaster.Domain;
 namespace SkipMaster.HistoryService.History;
 
 /// <summary>
-/// Хранилище исходов опросов - кто и когда спрашивал.
+/// Хранилище исходов опросов - кто и когда спросил.
 /// </summary>
 public interface IHistoryStore
 {

@@ -18,7 +18,7 @@ using SkipMaster.StudentClient.Startup;
 namespace SkipMaster.StudentClient;
 
 /// <summary>
-/// Фоновый цикл студента - сервисы, ожидание готовности, дни по http, сохранение прогресса в student_runs.
+/// Фоновый цикл студента - сервисы, ожидание готовности, дни по http, барьер дня, сохранение прогресса в student_runs.
 /// </summary>
 public class StudentHostedService : BackgroundService
 {
@@ -26,10 +26,12 @@ public class StudentHostedService : BackgroundService
     private readonly StudentOptions _options;
     private readonly ServiceOrchestrator _orchestrator;
     private readonly ServiceReadinessWaiter _readiness;
+    private readonly DayReadinessWaiter _dayReadiness;
     private readonly ISchemaMigrator _schemaMigrator;
     private readonly IStudentRunStore _store;
     private readonly IHistoryClient _history;
     private readonly StudentDayRunner _runner;
+    private readonly DayClosedPublisher _dayClosedPublisher;
     private readonly IHostApplicationLifetime _lifetime;
     private readonly ILogger<StudentHostedService> _logger;
 
@@ -40,10 +42,12 @@ public class StudentHostedService : BackgroundService
         IOptions<StudentOptions> options,
         ServiceOrchestrator orchestrator,
         ServiceReadinessWaiter readiness,
+        DayReadinessWaiter dayReadiness,
         ISchemaMigrator schemaMigrator,
         IStudentRunStore store,
         IHistoryClient history,
         StudentDayRunner runner,
+        DayClosedPublisher dayClosedPublisher,
         IHostApplicationLifetime lifetime,
         ILogger<StudentHostedService> logger)
     {
@@ -51,10 +55,12 @@ public class StudentHostedService : BackgroundService
         _options = options.Value;
         _orchestrator = orchestrator;
         _readiness = readiness;
+        _dayReadiness = dayReadiness;
         _schemaMigrator = schemaMigrator;
         _store = store;
         _history = history;
         _runner = runner;
+        _dayClosedPublisher = dayClosedPublisher;
         _lifetime = lifetime;
         _logger = logger;
 
@@ -68,6 +74,12 @@ public class StudentHostedService : BackgroundService
     {
         try
         {
+            // инфраструктура раньше миграций: схема накатывается только на поднятую базу
+            if (_options.Orchestration.Enabled)
+            {
+                await _orchestrator.EnsureInfrastructureAsync(stoppingToken);
+            }
+
             // сначала схема: чистая база накатывается автоматически, до любого обращения к хранилищу
             await _schemaMigrator.MigrateAsync(stoppingToken);
 
@@ -160,6 +172,14 @@ public class StudentHostedService : BackgroundService
         while (!cancellationToken.IsCancellationRequested && !_runner.Exploded)
         {
             int day = _runner.CurrentDay;
+
+            // барьер дня: «вчера» гарантированно в Истории, только потом вызовы преподавателей
+            if (day > 1 && !await _dayReadiness.WaitDayReadyAsync(day - 1, cancellationToken))
+            {
+                _lifetime.StopApplication();
+                return;
+            }
+
             IReadOnlyList<RunOutcome> outcomes = await _runner.MakeStepAsync(cancellationToken);
             await _store.SaveDayAsync(
                 _runId ?? throw new InvalidOperationException("Прогон не создан"),
@@ -184,6 +204,10 @@ public class StudentHostedService : BackgroundService
                 day,
                 _runner.TotalPleasure,
                 _runner.AveragePerDay);
+
+            // день прожит полностью - закрываем его маркером; при вылете маркер не публикуется
+            await _dayClosedPublisher.PublishAsync(day, _runner.LastStepAttendedSubjects, cancellationToken);
+            _logger.LogInformation("День {Day} закрыт маркером в очереди", day);
 
             await Task.Delay(_options.DayDelayMilliseconds, cancellationToken);
         }

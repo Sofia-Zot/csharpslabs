@@ -41,4 +41,12 @@ public sealed class HistoryHttpClient(IHttpClientFactory httpFactory, ILogger<Hi
             }
         }
     }
+
+    public async Task<bool> IsDayReadyAsync(int day, CancellationToken cancellationToken)
+    {
+        HttpClient client = httpFactory.CreateClient("history");
+        bool? ready = await client.GetFromJsonAsync<bool?>(
+            $"/ready?day={day}", cancellationToken);
+        return ready == true;
+    }
 }

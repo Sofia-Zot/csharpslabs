@@ -35,9 +35,19 @@ public sealed class ServiceOrchestrator : IAsyncDisposable
         _logger = logger;
     }
 
+    public async Task EnsureInfrastructureAsync(CancellationToken cancellationToken)
+    {
+        string solutionRoot = FindSolutionRoot();
+
+        // одна кнопка Run: инфраструктура (PostgreSQL, RabbitMQ) поднимается сама, если не работает
+        var infrastructure = new InfrastructureStarter(solutionRoot, _logger);
+        await infrastructure.EnsureAsync(cancellationToken);
+    }
+
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         string solutionRoot = FindSolutionRoot();
+
         string historyProject = Path.Combine(
             solutionRoot, "SkipMaster.HistoryService", "SkipMaster.HistoryService.csproj");
         string teacherProject = Path.Combine(

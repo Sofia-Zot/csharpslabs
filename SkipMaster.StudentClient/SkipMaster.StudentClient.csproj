@@ -14,12 +14,17 @@
     <ProjectReference Include="..\SkipMaster.Domain\SkipMaster.Domain.csproj" />
     <ProjectReference Include="..\SkipMaster.Storage\SkipMaster.Storage.csproj" />
     <ProjectReference Include="..\SkipMaster.Strategies\SkipMaster.Strategies.csproj" />
+    <ProjectReference Include="..\SkipMaster.Messaging\SkipMaster.Messaging.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SkipMaster.Tests" />
   </ItemGroup>
 
 </Project>
