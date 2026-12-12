@@ -62,10 +62,10 @@ public sealed class SkipMasterDbContext(DbContextOptions<SkipMasterDbContext> op
         {
             entity.ToTable("student_runs");
             entity.HasKey(e => e.Id);
+            // каскад при удалении прогона - дефолт EF для обязательной связи, явно не задаём
             entity.HasMany(e => e.Outcomes)
                 .WithOne(o => o.Run)
-                .HasForeignKey(o => o.RunId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .HasForeignKey(o => o.RunId);
         });
 
         modelBuilder.Entity<StudentRunOutcomeEntity>(entity =>

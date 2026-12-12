@@ -11,7 +11,7 @@ using SkipMaster.Storage;
 namespace SkipMaster.Storage.Migrations
 {
     [DbContext(typeof(SkipMasterDbContext))]
-    [Migration("20261130101007_AddStudentRuns")]
+    [Migration("20261212163247_AddStudentRuns")]
     partial class AddStudentRuns
     {
         /// <inheritdoc />
@@ -46,7 +46,11 @@ namespace SkipMaster.Storage.Migrations
 
                     b.Property<string>("YesterdayAsked")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("YesterdayAttended")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
 
                     b.HasKey("Id");
 
