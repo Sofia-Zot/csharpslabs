@@ -17,5 +17,8 @@ public sealed class SessionSnapshot
     // кто спрашивал вчера - по предмету, порядок в коллекции не важен
     public IReadOnlyDictionary<Subject, bool> YesterdayAsked { get; init; } = new Dictionary<Subject, bool>();
 
+    // кто посещал вчера - по предмету; прогуленные пары студент не наблюдал
+    public IReadOnlyDictionary<Subject, bool> YesterdayAttended { get; init; } = new Dictionary<Subject, bool>();
+
     public IReadOnlyList<AskRuleDescription> Rules { get; init; } = Array.Empty<AskRuleDescription>();
 }

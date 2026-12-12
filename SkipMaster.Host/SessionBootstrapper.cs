@@ -36,29 +36,30 @@ public sealed class SessionBootstrapper
         var context = _services.GetRequiredService<SkipMasterDbContext>();
         await context.Database.MigrateAsync();
 
-        if (IsContinueMode())
+        if (!IsContinueMode())
         {
-            var store = _services.GetRequiredService<ISemesterStore>();
-            SessionSnapshot? snapshot = await store.LoadUnfinishedAsync();
-
-            if (snapshot != null)
-            {
-                _logger.LogInformation(
-                    "Продолжаем незавершенную сессию - день {Day}, удовольствие {Total}",
-                    snapshot.CurrentDay,
-                    snapshot.TotalPleasure);
-
-                return SemesterRunner.FromSnapshot(
-                    snapshot,
-                    _services.GetRequiredService<IDayGenerator>(),
-                    _services.GetRequiredService<ISkipStrategy>(),
-                    _services.GetRequiredService<IStudentHistory>());
-            }
-
-            _logger.LogWarning("Незавершенной сессии в базе нет - начинаем новый семестр");
+            return _services.GetRequiredService<ISemesterRunner>();
         }
 
-        return _services.GetRequiredService<ISemesterRunner>();
+        var store = _services.GetRequiredService<ISemesterStore>();
+        SessionSnapshot? snapshot = await store.LoadUnfinishedAsync();
+
+        if (snapshot == null)
+        {
+            _logger.LogWarning("Незавершенной сессии в базе нет - начинаем новый семестр");
+            return _services.GetRequiredService<ISemesterRunner>();
+        }
+
+        _logger.LogInformation(
+            "Продолжаем незавершенную сессию - день {Day}, удовольствие {Total}",
+            snapshot.CurrentDay,
+            snapshot.TotalPleasure);
+
+        return SemesterRunner.FromSnapshot(
+            snapshot,
+            _services.GetRequiredService<IDayGenerator>(),
+            _services.GetRequiredService<ISkipStrategy>(),
+            _services.GetRequiredService<IStudentHistory>());
     }
 
     private bool IsContinueMode()

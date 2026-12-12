@@ -1,6 +1,10 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using SkipMaster.Domain;
 using SkipMaster.Storage.Entities;
 
@@ -13,6 +17,16 @@ public sealed class SkipMasterDbContext(DbContextOptions<SkipMasterDbContext> op
 {
     private static readonly JsonSerializerOptions JsonOptions = new();
 
+    private static readonly ValueConverter<Dictionary<Subject, bool>, string> FlagsConverter = new(
+        flags => JsonSerializer.Serialize(flags, JsonOptions),
+        json => JsonSerializer.Deserialize<Dictionary<Subject, bool>>(json, JsonOptions)
+            ?? new Dictionary<Subject, bool>());
+
+    private static readonly ValueComparer<Dictionary<Subject, bool>> FlagsComparer = new(
+        (left, right) => left!.Count == right!.Count && !left.Except(right!).Any(),
+        flags => flags.Aggregate(0, (hash, pair) => HashCode.Combine(hash, pair.Key, pair.Value)),
+        flags => new Dictionary<Subject, bool>(flags));
+
     public DbSet<SemesterSessionEntity> SemesterSessions => Set<SemesterSessionEntity>();
 
     public DbSet<TeacherRuleEntity> TeacherRules => Set<TeacherRuleEntity>();
@@ -22,16 +36,12 @@ public sealed class SkipMasterDbContext(DbContextOptions<SkipMasterDbContext> op
         modelBuilder.Entity<SemesterSessionEntity>(entity =>
         {
             entity.ToTable("semester_sessions");
-            entity.HasKey(e => e.Id);
             entity.Property(e => e.YesterdayAsked)
-                .HasColumnType("text")
-                .HasConversion(
-                    flags => JsonSerializer.Serialize(flags, JsonOptions),
-                    // пустая строка встречается в строках, добавленных до колонки "вчера": трактуем ее как "вчера никого не спрашивали"
-                    json => string.IsNullOrEmpty(json)
-                        ? new Dictionary<Subject, bool>()
-                        : JsonSerializer.Deserialize<Dictionary<Subject, bool>>(json, JsonOptions)
-                            ?? new Dictionary<Subject, bool>());
+                .HasColumnType("jsonb")
+                .HasConversion(FlagsConverter, FlagsComparer);
+            entity.Property(e => e.YesterdayAttended)
+                .HasColumnType("jsonb")
+                .HasConversion(FlagsConverter, FlagsComparer);
             entity.HasMany(e => e.TeacherRules)
                 .WithOne(r => r.Session)
                 .HasForeignKey(r => r.SessionId)
@@ -41,7 +51,6 @@ public sealed class SkipMasterDbContext(DbContextOptions<SkipMasterDbContext> op
         modelBuilder.Entity<TeacherRuleEntity>(entity =>
         {
             entity.ToTable("teacher_rules");
-            entity.HasKey(e => e.Id);
             entity.HasIndex(e => new { e.SessionId, e.Subject }).IsUnique();
         });
     }

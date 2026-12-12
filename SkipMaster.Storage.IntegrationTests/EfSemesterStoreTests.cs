@@ -55,6 +55,7 @@ public sealed class EfSemesterStoreTests : IAsyncLifetime
         Assert.Equal(snapshot.TotalPleasure, loaded.TotalPleasure);
         Assert.Equal(snapshot.Exploded, loaded.Exploded);
         Assert.Equal(snapshot.YesterdayAsked, loaded.YesterdayAsked);
+        Assert.Equal(snapshot.YesterdayAttended, loaded.YesterdayAttended);
         Assert.Equal(snapshot.Rules, loaded.Rules);
     }
 
@@ -93,6 +94,7 @@ public sealed class EfSemesterStoreTests : IAsyncLifetime
             TotalPleasure = 0,
             Exploded = true,
             YesterdayAsked = snapshot.YesterdayAsked,
+            YesterdayAttended = snapshot.YesterdayAttended,
             Rules = snapshot.Rules,
         });
 
@@ -120,6 +122,15 @@ public sealed class EfSemesterStoreTests : IAsyncLifetime
                 [Subject.LinearAlgebra] = false,
                 [Subject.DiscreteMath] = true,
                 [Subject.Programming] = false,
+                [Subject.Physics] = true,
+                [Subject.English] = false,
+            },
+            YesterdayAttended = new Dictionary<Subject, bool>
+            {
+                [Subject.Calculus] = true,
+                [Subject.LinearAlgebra] = true,
+                [Subject.DiscreteMath] = false,
+                [Subject.Programming] = true,
                 [Subject.Physics] = true,
                 [Subject.English] = false,
             },

@@ -5,6 +5,7 @@ using Moq;
 using SkipMaster.Domain;
 using SkipMaster.Domain.Rules;
 using SkipMaster.Simulation;
+using SkipMaster.Strategies;
 using Xunit;
 
 namespace SkipMaster.Tests;
@@ -114,6 +115,87 @@ public class SessionSnapshotTests
 
         Assert.False(runner.Exploded);
         Assert.Equal(3, runner.TotalPleasure);
+    }
+
+    [Fact]
+    public void FromSnapshot_SkippedYesterday_KeepsPairUnvisitedInHistory()
+    {
+        // вчера: Calculus - посетил и спросили, Physics - посетил и не спросили, English - прогулял
+        var snapshot = new SessionSnapshot
+        {
+            CurrentDay = 3,
+            TotalPleasure = 2,
+            YesterdayAsked = new Dictionary<Subject, bool>
+            {
+                [Subject.Calculus] = true,
+                [Subject.Physics] = false,
+                [Subject.English] = false,
+            },
+            YesterdayAttended = new Dictionary<Subject, bool>
+            {
+                [Subject.Calculus] = true,
+                [Subject.Physics] = true,
+                [Subject.English] = false,
+            },
+        };
+        var history = new InMemoryStudentHistory();
+
+        SemesterRunner.FromSnapshot(
+            snapshot,
+            new DayGenerator(FakeRandomSource.WithDoubles()),
+            Strategy(attendAll: true).Object,
+            history);
+
+        Assert.True(history.WasAsked(2, Subject.Calculus));
+        Assert.True(history.Attended(2, Subject.Physics));
+        Assert.False(history.WasAsked(2, Subject.Physics));
+        Assert.False(history.Attended(2, Subject.English));
+        Assert.Null(history.WasAsked(2, Subject.English));
+    }
+
+    [Fact]
+    public void FromSnapshot_RestoredStrategyPlan_MatchesContinuousRun()
+    {
+        // тот же "вчера" в снимке и в контрольной истории непрерывного прогона -
+        // решение стратегии после Continue совпадает с решением без остановки
+        var snapshot = new SessionSnapshot
+        {
+            CurrentDay = 3,
+            TotalPleasure = 2,
+            YesterdayAsked = new Dictionary<Subject, bool>
+            {
+                [Subject.Calculus] = true,
+                [Subject.Physics] = false,
+                [Subject.English] = false,
+            },
+            YesterdayAttended = new Dictionary<Subject, bool>
+            {
+                [Subject.Calculus] = true,
+                [Subject.Physics] = true,
+                [Subject.English] = false,
+            },
+        };
+        var restoredHistory = new InMemoryStudentHistory();
+        SemesterRunner.FromSnapshot(
+            snapshot,
+            new DayGenerator(FakeRandomSource.WithDoubles()),
+            Strategy(attendAll: true).Object,
+            restoredHistory);
+
+        var continuousHistory = new InMemoryStudentHistory();
+        continuousHistory.Record(2, Subject.Calculus, attended: true, asked: true);
+        continuousHistory.Record(2, Subject.Physics, attended: true, asked: false);
+        continuousHistory.Record(2, Subject.English, attended: false, asked: false);
+
+        var strategy = new LastOutcomeStrategy();
+        bool[] restoredPlan = strategy.DecideDay(3, restoredHistory);
+
+        Assert.Equal(strategy.DecideDay(3, continuousHistory), restoredPlan);
+        Assert.True(restoredPlan[(int)Subject.Calculus]);
+        Assert.False(restoredPlan[(int)Subject.Physics]);
+
+        // вчера прогулял -> последний посещённый день неизвестен -> идём, а не повторяем прогул
+        Assert.True(restoredPlan[(int)Subject.English]);
     }
 
     [Fact]

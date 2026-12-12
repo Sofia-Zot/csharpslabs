@@ -43,7 +43,11 @@ namespace SkipMaster.Storage.Migrations
 
                     b.Property<string>("YesterdayAsked")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("YesterdayAttended")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
 
                     b.HasKey("Id");
 

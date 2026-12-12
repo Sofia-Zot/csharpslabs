@@ -18,8 +18,10 @@ public sealed class SemesterSessionEntity
 
     public bool IsFinished { get; set; }
 
-    // кто спрашивал вчера - json-строка, ключи - предметы
+    // кто спрашивал и кто посещал вчера - json-строка, ключи - предметы
     public Dictionary<Subject, bool> YesterdayAsked { get; set; } = new();
+
+    public Dictionary<Subject, bool> YesterdayAttended { get; set; } = new();
 
     public List<TeacherRuleEntity> TeacherRules { get; } = new();
 }
