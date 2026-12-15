@@ -13,6 +13,7 @@ public static class StrategyRegistry
         {
             new BatchCandidate("always-attend", () => new AlwaysAttend()),
             new BatchCandidate("last-outcome", () => new LastOutcomeStrategy()),
+            new BatchCandidate("f2a", () => new BayesTerminalStrategy()),
         };
     }
 }
