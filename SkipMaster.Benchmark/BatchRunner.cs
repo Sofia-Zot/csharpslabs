@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using SkipMaster.Benchmark.Replay;
 using SkipMaster.Domain;
 using SkipMaster.Simulation;
 
@@ -36,7 +37,7 @@ public sealed class BatchRunner
             var results = new List<PerSemesterResult>(manifest.Count);
             for (int i = 0; i < manifest.Count; i++)
             {
-                results.Add(RunSemester(manifest, i, candidate));
+                results.Add(RunGeneratedSemester(manifest, i, candidate));
             }
 
             watch.Stop();
@@ -46,7 +47,45 @@ public sealed class BatchRunner
         return report;
     }
 
-    private PerSemesterResult RunSemester(
+    // replay: мир собирается из заранее сохранённого манифеста - те же скрытые исходы, что у эталона
+    public BatchReport RunReplay(
+        LatentManifest manifest,
+        IReadOnlyList<BatchCandidate> candidates,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+        ArgumentNullException.ThrowIfNull(candidates);
+        if (candidates.Count == 0)
+        {
+            throw new ArgumentException("Нужен хотя бы один кандидат", nameof(candidates));
+        }
+
+        var report = new BatchReport(new SemesterManifest(manifest.Seed, manifest.Semesters.Count));
+        foreach (BatchCandidate candidate in candidates)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var watch = Stopwatch.StartNew();
+            var results = new List<PerSemesterResult>(manifest.Semesters.Count);
+            for (int i = 0; i < manifest.Semesters.Count; i++)
+            {
+                LatentSemester semester = manifest.Semesters[i];
+                var days = new DayGenerator(new ReplayRandomSource(semester.Draws));
+                var runner = new SemesterRunner(
+                    days,
+                    semester.CreateTeachers(),
+                    candidate.Create(),
+                    new InMemoryStudentHistory());
+                results.Add(RunSemesterLoop(runner, i, manifest.Seed));
+            }
+
+            watch.Stop();
+            report.Add(candidate.Name, results, watch.Elapsed);
+        }
+
+        return report;
+    }
+
+    private PerSemesterResult RunGeneratedSemester(
         SemesterManifest manifest, int semesterIndex, BatchCandidate candidate)
     {
         // мир собирается заново из seed'а семестра - тот же seed дает тот же скрытый поток опросов
@@ -56,7 +95,11 @@ public sealed class BatchRunner
         var days = new DayGenerator(random);
         var history = new InMemoryStudentHistory();
         var runner = new SemesterRunner(days, teachers, candidate.Create(), history);
+        return RunSemesterLoop(runner, semesterIndex, manifest.SemesterSeed(semesterIndex));
+    }
 
+    private PerSemesterResult RunSemesterLoop(SemesterRunner runner, int semesterIndex, long seed)
+    {
         int expelDay = 0;
         while (!runner.Exploded && runner.CurrentDay <= DaysInSemester)
         {
@@ -75,7 +118,7 @@ public sealed class BatchRunner
 
         return new PerSemesterResult(
             semesterIndex,
-            manifest.SemesterSeed(semesterIndex),
+            seed,
             runner.TotalPleasure,
             runner.Exploded,
             expelDay,
