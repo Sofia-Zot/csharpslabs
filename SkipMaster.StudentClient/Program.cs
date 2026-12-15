@@ -75,6 +75,11 @@ IHost host = builder.Build();
 
 // меню до старта хоста - без обращения к базе; недоступная база - понятное сообщение из hosted service
 var startupState = host.Services.GetRequiredService<SessionStartupState>();
-startupState.ContinueSession = SessionModePrompt.Ask();
+SessionModeChoice mode = SessionModePrompt.Ask();
+startupState.ContinueSession = mode == SessionModeChoice.ContinueSemester;
+if (mode == SessionModeChoice.Batch)
+{
+    startupState.BatchSemesters = SessionModePrompt.AskBatchSize();
+}
 
 host.Run();

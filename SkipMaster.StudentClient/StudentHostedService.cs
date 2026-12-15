@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using SkipMaster.Domain;
+using SkipMaster.StudentClient.Batch;
 using SkipMaster.StudentClient.DayRunning;
 using SkipMaster.StudentClient.History;
 using SkipMaster.StudentClient.Orchestration;
@@ -74,6 +75,13 @@ public class StudentHostedService : BackgroundService
     {
         try
         {
+            // режим серии семестров: честный in-process прогон, инфраструктура лаб не нужна
+            if (_startup.BatchSemesters.HasValue)
+            {
+                await BatchModeRunner.RunAsync(_startup.BatchSemesters.Value, stoppingToken);
+                return;
+            }
+
             // инфраструктура раньше миграций: схема накатывается только на поднятую базу
             if (_options.Orchestration.Enabled)
             {
@@ -113,7 +121,11 @@ public class StudentHostedService : BackgroundService
         finally
         {
             await _orchestrator.StopAsync();
-            PrintSummary();
+            if (!_startup.BatchSemesters.HasValue)
+            {
+                PrintSummary();
+            }
+
             _lifetime.StopApplication();
         }
     }

@@ -25,6 +25,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkipMaster.StudentClient", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkipMaster.Messaging", "SkipMaster.Messaging\SkipMaster.Messaging.csproj", "{7F3514B2-8512-4342-8155-BB6879E9042C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkipMaster.Benchmark", "SkipMaster.Benchmark\SkipMaster.Benchmark.csproj", "{D053F222-98C4-4569-8509-77FB379B1044}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -167,6 +169,18 @@ Global
 		{7F3514B2-8512-4342-8155-BB6879E9042C}.Release|x64.Build.0 = Release|Any CPU
 		{7F3514B2-8512-4342-8155-BB6879E9042C}.Release|x86.ActiveCfg = Release|Any CPU
 		{7F3514B2-8512-4342-8155-BB6879E9042C}.Release|x86.Build.0 = Release|Any CPU
+		{D053F222-98C4-4569-8509-77FB379B1044}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D053F222-98C4-4569-8509-77FB379B1044}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D053F222-98C4-4569-8509-77FB379B1044}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D053F222-98C4-4569-8509-77FB379B1044}.Debug|x64.Build.0 = Debug|Any CPU
+		{D053F222-98C4-4569-8509-77FB379B1044}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D053F222-98C4-4569-8509-77FB379B1044}.Debug|x86.Build.0 = Debug|Any CPU
+		{D053F222-98C4-4569-8509-77FB379B1044}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D053F222-98C4-4569-8509-77FB379B1044}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D053F222-98C4-4569-8509-77FB379B1044}.Release|x64.ActiveCfg = Release|Any CPU
+		{D053F222-98C4-4569-8509-77FB379B1044}.Release|x64.Build.0 = Release|Any CPU
+		{D053F222-98C4-4569-8509-77FB379B1044}.Release|x86.ActiveCfg = Release|Any CPU
+		{D053F222-98C4-4569-8509-77FB379B1044}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
