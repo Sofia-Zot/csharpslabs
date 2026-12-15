@@ -15,25 +15,22 @@ public static class BatchModeRunner
     // внутренний рабочий seed интерактивных серий; исследовательские seed'а прототипа и test 410003 не используются
     public const long DefaultMasterSeed = 610001;
 
-    public static Task<BatchReport> RunAsync(int semesters, CancellationToken cancellationToken)
+    public static Task<BatchReport> RunAsync(int semesters, long? masterSeed, CancellationToken cancellationToken)
     {
         if (semesters <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(semesters));
         }
 
-        var manifest = new SemesterManifest(DefaultMasterSeed, semesters);
+        var manifest = new SemesterManifest(masterSeed ?? DefaultMasterSeed, semesters);
         var runner = new BatchRunner();
-        bool verboseDays = semesters == 1;
+        // во время серии на консоль - только признак жизни раз в progressStep семестров;
+        // детали остаются в лог-файлах logs/
         int progressStep = Math.Max(1, semesters / 20);
 
         runner.DayCallback = info =>
         {
-            if (verboseDays)
-            {
-                Console.WriteLine($"День {info.Day}/{BatchRunner.DaysInSemester}: удовольствие {info.TotalPleasure}");
-            }
-            else if (info.Day == 1 && info.SemesterIndex % progressStep == 0)
+            if (info.Day == 1 && info.SemesterIndex % progressStep == 0)
             {
                 Console.WriteLine($"Семестр {info.SemesterIndex + 1}/{semesters}...");
             }

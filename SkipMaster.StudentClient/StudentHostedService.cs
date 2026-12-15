@@ -78,7 +78,7 @@ public class StudentHostedService : BackgroundService
             // режим серии семестров: честный in-process прогон, инфраструктура лаб не нужна
             if (_startup.BatchSemesters.HasValue)
             {
-                await BatchModeRunner.RunAsync(_startup.BatchSemesters.Value, stoppingToken);
+                await BatchModeRunner.RunAsync(_startup.BatchSemesters.Value, _startup.BatchMasterSeed, stoppingToken);
                 return;
             }
 

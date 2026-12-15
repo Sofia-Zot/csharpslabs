@@ -80,6 +80,7 @@ startupState.ContinueSession = mode == SessionModeChoice.ContinueSemester;
 if (mode == SessionModeChoice.Batch)
 {
     startupState.BatchSemesters = SessionModePrompt.AskBatchSize();
+    startupState.BatchMasterSeed = SessionModePrompt.AskMasterSeed();
 }
 
 host.Run();

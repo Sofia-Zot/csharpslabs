@@ -51,4 +51,17 @@ public static class SessionModePrompt
             _ => 1,
         };
     }
+
+    // Enter или нечисловой ввод - встроенный seed по умолчанию
+    public static long? AskMasterSeed()
+    {
+        Console.Write("Сид серии (Enter - по умолчанию): ");
+        string? input = Console.ReadLine();
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            return null;
+        }
+
+        return long.TryParse(input.Trim(), out long seed) ? seed : null;
+    }
 }

@@ -9,4 +9,7 @@ public sealed class SessionStartupState
     public bool ContinueSession { get; set; }
 
     public int? BatchSemesters { get; set; }
+
+    // master seed серии; null - встроенный seed по умолчанию
+    public long? BatchMasterSeed { get; set; }
 }
