@@ -74,6 +74,42 @@ public class ReplayTests
         }
     }
 
+    [Fact]
+    public void Export_ThenReplayMatchesGeneratedWorld()
+    {
+        // экспортированный манифест реплеится в точности как сгенерированный мир из тех же seed'ов
+        const long masterSeed = 284432;
+        const int count = 5;
+        var generated = new SemesterManifest(masterSeed, count);
+        var candidates = new[] { new BatchCandidate("f2a", () => new BayesTerminalStrategy()) };
+
+        BatchReport direct = new BatchRunner().Run(generated, candidates);
+
+        string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
+        try
+        {
+            ManifestExporter.Export(masterSeed, count, path);
+            LatentManifest exported = LatentManifestLoader.Load(path);
+            BatchReport replay = new BatchRunner().RunReplay(exported, candidates);
+
+            // seed в replay-отчёте - мастер-сид, а не семестровый, поэтому сравниваем исходы
+            IReadOnlyList<PerSemesterResult> directResults = direct.ResultsOf("f2a");
+            IReadOnlyList<PerSemesterResult> replayResults = replay.ResultsOf("f2a");
+            Assert.Equal(directResults.Count, replayResults.Count);
+            for (int i = 0; i < directResults.Count; i++)
+            {
+                Assert.Equal(directResults[i].Score, replayResults[i].Score);
+                Assert.Equal(directResults[i].Exploded, replayResults[i].Exploded);
+                Assert.Equal(directResults[i].ExpelDay, replayResults[i].ExpelDay);
+                Assert.Equal(directResults[i].DaysCompleted, replayResults[i].DaysCompleted);
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static string RandomRules()
     {
         return "[[0,-1,-1],[0,-1,-1],[0,-1,-1],[0,-1,-1],[0,-1,-1],[0,-1,-1]]";

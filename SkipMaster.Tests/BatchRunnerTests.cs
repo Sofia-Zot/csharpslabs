@@ -32,8 +32,8 @@ public class BatchRunnerTests
         var manifest = new SemesterManifest(610001, 5);
         var runner = new BatchRunner();
 
-        BatchReport first = runner.Run(manifest, StrategyRegistry.Defaults());
-        BatchReport second = runner.Run(manifest, StrategyRegistry.Defaults());
+        BatchReport first = runner.Run(manifest, ComparisonCandidates());
+        BatchReport second = runner.Run(manifest, ComparisonCandidates());
 
         foreach (string candidate in first.CandidateNames)
         {
@@ -46,7 +46,7 @@ public class BatchRunnerTests
     {
         var manifest = new SemesterManifest(610001, 4);
 
-        BatchReport report = new BatchRunner().Run(manifest, StrategyRegistry.Defaults());
+        BatchReport report = new BatchRunner().Run(manifest, ComparisonCandidates());
 
         IReadOnlyList<PerSemesterResult> attend = report.ResultsOf("always-attend");
         IReadOnlyList<PerSemesterResult> lastOutcome = report.ResultsOf("last-outcome");
@@ -65,6 +65,17 @@ public class BatchRunnerTests
 
         Assert.Equal(BatchRunner.DaysInSemester, days.Count);
         Assert.Equal(Enumerable.Range(1, BatchRunner.DaysInSemester), days);
+    }
+
+    // набор для paired-тестов: меню серии отдаёт только F2a, а тесты сравнения
+    // кандидатов на одном манифесте берут явный список
+    private static IReadOnlyList<BatchCandidate> ComparisonCandidates()
+    {
+        return new[]
+        {
+            AlwaysAttendCandidate(),
+            new BatchCandidate("last-outcome", () => new SkipMaster.Strategies.LastOutcomeStrategy()),
+        };
     }
 
     private static BatchCandidate AlwaysAttendCandidate()

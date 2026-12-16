@@ -11,8 +11,38 @@ if (args.Length == 2 && args[0] == "replay")
     return ReplayCommand.Run(args[1]);
 }
 
-Console.Error.WriteLine("использование: replay <manifest.json>");
+// экспорт сгенерированного мира в replay-JSON: dotnet run --project SkipMaster.Benchmark -- export <masterSeed> <n> <out.json>
+if (args.Length == 4 && args[0] == "export")
+{
+    return ExportCommand.Run(args[1], args[2], args[3]);
+}
+
+Console.Error.WriteLine("использование: replay <manifest.json> | export <masterSeed> <n> <out.json>");
 return 1;
+
+internal static class ExportCommand
+{
+    public static int Run(string masterSeed, string count, string outPath)
+    {
+        if (!long.TryParse(masterSeed, out long seed))
+        {
+            Console.Error.WriteLine($"мастер-сид должен быть целым числом, а не '{masterSeed}'");
+            return 1;
+        }
+
+        if (!int.TryParse(count, out int n) || n <= 0)
+        {
+            Console.Error.WriteLine($"число семестров должно быть положительным целым, а не '{count}'");
+            return 1;
+        }
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        ManifestExporter.Export(seed, n, outPath);
+        watch.Stop();
+        Console.WriteLine($"экспортировано семестров: {n}, master seed {seed}, {watch.Elapsed.TotalSeconds:F1} с -> {outPath}");
+        return 0;
+    }
+}
 
 internal static class ReplayCommand
 {

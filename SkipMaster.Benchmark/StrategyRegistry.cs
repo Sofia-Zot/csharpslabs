@@ -3,7 +3,8 @@ using SkipMaster.Strategies;
 namespace SkipMaster.Benchmark;
 
 /// <summary>
-/// Встроенные кандидаты серии. Для конкурсных прогонов сюда добавляется F2a.
+/// Кандидаты конкурсной серии: засчитывается одна стратегия - F2a.
+/// Классы AlwaysAttend/LastOutcomeStrategy остаются в проекте: они нужны distributed-режиму лаб.
 /// </summary>
 public static class StrategyRegistry
 {
@@ -11,8 +12,6 @@ public static class StrategyRegistry
     {
         return new[]
         {
-            new BatchCandidate("always-attend", () => new AlwaysAttend()),
-            new BatchCandidate("last-outcome", () => new LastOutcomeStrategy()),
             new BatchCandidate("f2a", () => new BayesTerminalStrategy()),
         };
     }
